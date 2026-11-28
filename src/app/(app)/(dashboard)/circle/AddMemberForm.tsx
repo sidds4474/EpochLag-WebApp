@@ -279,7 +279,11 @@ export default function AddMemberForm({
 
       // Create + auto-invite follow-up.
       const res = await createFamilyPerson(payload);
-      if (!res.created) {
+      // `created` is an optional BE field — only BE's duplicate-detection
+      // path sets it to `false`. Treating `undefined` as "already exists"
+      // fires a false toast every time BE omits the field on a successful
+      // create.
+      if (res.created === false) {
         toast("Already in your tree");
         onSaved();
         onClose();

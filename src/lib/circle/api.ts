@@ -551,12 +551,19 @@ export async function fetchRelationshipOptions(): Promise<RelationshipOption[]> 
 
 export async function createFamilyPerson(
   payload: FamilyPersonPayload,
-): Promise<{ person: FamilyTreePerson; created: boolean }> {
-  const res = await api.post<Envelope<{ person: FamilyTreePerson; created: boolean }>>(
+): Promise<{ person: FamilyTreePerson; created?: boolean }> {
+  const res = await api.post<Envelope<unknown>>(
     "/api/family-tree/people",
     payload,
   );
-  return res.data;
+  const d = res.data as unknown;
+  // BE has shipped two shapes here historically: `{ person, created }` and
+  // the flat person object. Normalize so the caller can just read .person.
+  if (d && typeof d === "object" && "person" in d) {
+    const wrapped = d as { person: FamilyTreePerson; created?: boolean };
+    return { person: wrapped.person, created: wrapped.created };
+  }
+  return { person: d as FamilyTreePerson };
 }
 
 export async function updateFamilyPerson(

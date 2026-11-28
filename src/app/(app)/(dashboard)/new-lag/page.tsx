@@ -24,6 +24,13 @@ export default function NewLagPage() {
   const source = searchParams.get("source");
   const dailyDate = searchParams.get("dailyDate");
   const dailySource = source === "daily";
+  // Optional caller-supplied return path. Only accept in-app absolute paths
+  // (leading "/") to avoid becoming an open redirect through the composer.
+  const rawReturnTo = searchParams.get("returnTo");
+  const returnTo =
+    rawReturnTo && rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//")
+      ? rawReturnTo
+      : null;
   // Timestamp from useFreshComposerNav — different `t` per Create click.
   // Threaded into the composer key so each cross-route re-entry force-mounts
   // a fresh composer (Next 15's router cache would otherwise revive the
@@ -72,7 +79,12 @@ export default function NewLagPage() {
         // composer, and the composer's own Back rewinds forward again —
         // trapping the user in a loop between the composer and the
         // destination (hit first on the Daily Lag flow).
-        if (dailySource) router.replace("/my-days");
+        //
+        // `returnTo` wins when the caller supplied one (e.g. the Circle
+        // relationship / group rotator's Answer it button). Otherwise fall
+        // back to the per-source defaults.
+        if (returnTo) router.replace(returnTo);
+        else if (dailySource) router.replace("/my-days");
         else if (draftId) router.replace("/studio?tab=draft");
         else if (promptId) router.replace("/inspiration");
         else if (albumId) router.replace(`/albums/${albumId}`);

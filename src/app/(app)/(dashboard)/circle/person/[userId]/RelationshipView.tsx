@@ -78,7 +78,15 @@ export default function RelationshipView({
       updatedAt: now,
     };
     seedUserCard(card);
-    router.push(`/new-lag?promptId=${encodeURIComponent(prompt._id)}`);
+    // Pass returnTo so the composer's Back navigates to THIS relationship
+    // page instead of the generic Inspiration fallback. Keeps a Daily-Lag
+    // style history: Relationship → Composer → Relationship.
+    const returnTo = `/circle/person/${encodeURIComponent(p._id)}`;
+    const params = new URLSearchParams({
+      promptId: prompt._id,
+      returnTo,
+    });
+    router.push(`/new-lag?${params.toString()}`);
   }
 
   async function handleSharePromptSend(

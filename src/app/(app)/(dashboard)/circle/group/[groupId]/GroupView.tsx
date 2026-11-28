@@ -140,7 +140,14 @@ export default function GroupView({
       updatedAt: now,
     };
     seedUserCard(card);
-    router.push(`/new-lag?promptId=${encodeURIComponent(prompt._id)}`);
+    // Pass returnTo so the composer's Back navigates to THIS group page
+    // instead of the generic Inspiration fallback.
+    const returnTo = `/circle/group/${encodeURIComponent(g._id)}`;
+    const params = new URLSearchParams({
+      promptId: prompt._id,
+      returnTo,
+    });
+    router.push(`/new-lag?${params.toString()}`);
   }
 
   async function handleSharePromptSend(

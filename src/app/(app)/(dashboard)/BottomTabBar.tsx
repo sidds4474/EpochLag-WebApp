@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import type { User } from "../../../types/user";
 import Avatar from "../../../components/Avatar";
+import { useFreshComposerNav } from "./useFreshComposerNav";
 import {
   CircleIcon,
   HomeIcon,
@@ -22,6 +23,7 @@ type Item = {
 
 export default function BottomTabBar({ user }: { user: User | null }) {
   const pathname = usePathname() ?? "";
+  const goFresh = useFreshComposerNav();
 
   const items: Item[] = [
     {
@@ -76,11 +78,7 @@ export default function BottomTabBar({ user }: { user: User | null }) {
 
         <Link
           href="/new-story"
-          onClick={() => {
-            if (typeof window !== "undefined") {
-              window.dispatchEvent(new CustomEvent("new-story:reset"));
-            }
-          }}
+          onClick={goFresh}
           aria-label="Create"
           className="cursor-pointer -mt-[26px] relative w-[56px] h-[56px] flex items-center justify-center shrink-0"
         >

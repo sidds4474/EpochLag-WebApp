@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { useFreshComposerNav } from "./useFreshComposerNav";
 import LogoDark from "../../../assets/images/logo-dark.webp";
 import {
   ChevronRightIcon,
@@ -40,14 +41,9 @@ const NAV_ITEMS: Array<{
   },
 ];
 
-function fireCreate() {
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("new-story:reset"));
-  }
-}
-
 export default function Sidebar() {
   const pathname = usePathname() ?? "";
+  const goFresh = useFreshComposerNav();
 
   return (
     <>
@@ -66,7 +62,7 @@ export default function Sidebar() {
 
         <Link
           href="/new-story"
-          onClick={fireCreate}
+          onClick={goFresh}
           className="cursor-pointer w-full bg-white rounded-full py-[8px] pl-[8px] pr-[16px] flex items-center gap-[10px] shadow-[0_1px_3px_rgba(0,0,0,0.06)] hover:shadow-[0_2px_6px_rgba(0,0,0,0.1)] transition-shadow"
         >
           <div className="relative w-[36px] h-[36px] flex items-center justify-center shrink-0">

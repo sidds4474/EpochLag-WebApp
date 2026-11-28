@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import type { User } from "../../../types/user";
 import Avatar from "../../../components/Avatar";
+import { useFreshComposerNav } from "./useFreshComposerNav";
 import {
   ChevronRightIcon,
   CircleIcon,
@@ -48,12 +49,6 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
-function fireCreate() {
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("new-story:reset"));
-  }
-}
-
 export default function TabletDrawer({
   open,
   onClose,
@@ -64,6 +59,7 @@ export default function TabletDrawer({
   user: User | null;
 }) {
   const pathname = usePathname() ?? "";
+  const goFresh = useFreshComposerNav();
   const displayName =
     [user?.firstName, user?.lastName].filter(Boolean).join(" ") || "";
 
@@ -109,8 +105,8 @@ export default function TabletDrawer({
 
         <Link
           href="/new-story"
-          onClick={() => {
-            fireCreate();
+          onClick={(e) => {
+            goFresh(e);
             onClose();
           }}
           className="cursor-pointer w-full bg-white rounded-full py-[8px] pl-[8px] pr-[16px] flex items-center gap-[10px] shadow-[0_1px_3px_rgba(0,0,0,0.06)] hover:shadow-[0_2px_6px_rgba(0,0,0,0.1)] transition-shadow"

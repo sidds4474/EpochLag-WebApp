@@ -24,6 +24,11 @@ export default function NewLagPage() {
   const source = searchParams.get("source");
   const dailyDate = searchParams.get("dailyDate");
   const dailySource = source === "daily";
+  // Timestamp from useFreshComposerNav — different `t` per Create click.
+  // Threaded into the composer key so each cross-route re-entry force-mounts
+  // a fresh composer (Next 15's router cache would otherwise revive the
+  // previous tree, bypassing useMemo-based draft hydration).
+  const freshT = searchParams.get("t");
 
   // Next 15's router cache keeps the composer's component tree mounted across
   // navigations within the dashboard, so useMemo-based draft hydration doesn't
@@ -54,7 +59,7 @@ export default function NewLagPage() {
 
   return (
     <StoryComposer
-      key={composerKey}
+      key={`${composerKey}:${freshT ?? ""}`}
       albumId={albumId}
       promptId={promptId}
       draftId={draftId}

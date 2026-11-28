@@ -759,7 +759,7 @@ export default function StoryComposer({
   // then nuked so the next Create a Lag entry starts fresh. This is distinct
   // from a browser refresh / tab close — those paths keep localStorage so
   // the user can recover accidentally-lost work on reload.
-  function handleBack() {
+  async function handleBack() {
     const recording = blocks.some(
       (b) => b.type === "audio" && b.recording
     );
@@ -768,6 +768,47 @@ export default function StoryComposer({
         ? "A voice recording is still in progress and will be lost if you leave. Leave anyway?"
         : "Leave the composer? Your draft will be saved to the Drafts tab.";
       if (!window.confirm(msg)) return;
+    }
+    // Promote any in-progress work to a server-side draft before leaving,
+    // so Studio → Drafts has the latest version even if the user never
+    // uploaded media or opened Preview (the two code paths that used to
+    // mint the server draft lazily). Text-only drafts were being dropped
+    // despite the dialog promising a save.
+    if (!isEdit && !createdStory && dirtyRef.current) {
+      try {
+        setSubmitting(true);
+        const { storyId } = await ensureIds();
+        const serializable: StoryBlock[] = blocks
+          .map((b): StoryBlock | null => {
+            if (b.type === "text") {
+              return b.text.trim() ? { type: "text", text: b.text } : null;
+            }
+            // Only include media that's already uploaded. In-flight uploads
+            // stay in IndexedDB for same-device resume; we don't block the
+            // back nav waiting for them to finish.
+            return b.uploadedUrl
+              ? { type: b.type, url: b.uploadedUrl }
+              : null;
+          })
+          .filter((b): b is StoryBlock => b !== null);
+        const content = serializeBlocksToContent(serializable);
+        await updateStory(storyId, {
+          title: title.trim(),
+          content,
+          status: "draft",
+          dateOfStory: dateOfStory ?? undefined,
+          location: location ?? null,
+          music: music ?? null,
+        });
+        toast.success("Draft saved to Drafts tab");
+      } catch {
+        setSubmitting(false);
+        toast.error(
+          "Couldn’t save your draft. Your work is still here — try again."
+        );
+        return;
+      }
+      setSubmitting(false);
     }
     if (!isEdit && !createdStory) {
       clearDraft(draftKey);

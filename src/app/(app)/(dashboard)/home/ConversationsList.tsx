@@ -127,7 +127,7 @@ export default function ConversationsList({
             id="home-conversations"
             className="font-ivy font-normal text-[#2C2C2C] text-[20px] sm:text-[22px] md:text-[24px] leading-[1.1]"
           >
-            Conversations
+            Recent
           </h2>
           <span className="font-montserrat text-[#848484] text-[12px] md:text-[13px] whitespace-nowrap">
             View all
@@ -163,7 +163,7 @@ export default function ConversationsList({
             id="home-conversations"
             className="font-ivy font-normal text-[#2C2C2C] text-[20px] sm:text-[22px] md:text-[24px] leading-[1.1]"
           >
-            Conversations
+            Recent
           </h2>
         </header>
         <div className="mt-[16px] bg-white rounded-[16px] shadow-[0_1px_2px_rgba(0,0,0,0.04)] px-[24px] py-[36px] md:py-[48px] flex flex-col items-center text-center">
@@ -199,7 +199,7 @@ export default function ConversationsList({
           id="home-conversations"
           className="font-ivy font-normal text-[#2C2C2C] text-[20px] sm:text-[22px] md:text-[24px] leading-[1.1]"
         >
-          Conversations
+          Recent
         </h2>
         <Link
           href={viewAllHref(source)}

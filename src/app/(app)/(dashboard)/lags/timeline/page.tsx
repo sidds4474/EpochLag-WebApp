@@ -36,6 +36,10 @@ export default function LagsTimelinePage() {
   const [buckets, setBuckets] = useState<TimelineYearBucket[] | null>(
     cachedBuckets
   );
+  // `fetching` tracks the in-flight request specifically, separate from
+  // `buckets === null`. Without it, a failed fetch would leave buckets null
+  // and the skeleton would stay up indefinitely.
+  const [fetching, setFetching] = useState(cachedBuckets === null);
   const [error, setError] = useState<string | null>(null);
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -84,6 +88,7 @@ export default function LagsTimelinePage() {
   }, [storageKey]);
 
   const runFetch = useCallback(async () => {
+    setFetching(true);
     try {
       const raw = await fetchTimeline();
       const deduped = dedupeTimelineByThread(raw);
@@ -95,6 +100,8 @@ export default function LagsTimelinePage() {
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't load timeline");
+    } finally {
+      setFetching(false);
     }
   }, []);
 
@@ -270,7 +277,10 @@ export default function LagsTimelinePage() {
     });
   }, []);
 
-  const loading = buckets === null;
+  // Keep the skeleton up only while a fetch is actually in flight AND we
+  // don't yet have cached data to show. A failed fetch flips `fetching`
+  // off so the error / empty branches below get a chance to render.
+  const loading = fetching && buckets === null;
   const totallyEmpty = !loading && (buckets?.length ?? 0) === 0;
   const searchActive = query.trim().length > 0;
 

@@ -121,7 +121,7 @@ export function PlaceStoriesInlinePanel({
   return (
     <aside
       role="region"
-      aria-label="Stories at place"
+      aria-label="Lags at place"
       className="hidden md:flex flex-col w-[340px] lg:w-[380px] h-full bg-[#F3F1EB] rounded-[20px] shadow-[0_4px_16px_rgba(0,0,0,0.06)] overflow-hidden"
     >
       <PanelBody
@@ -168,7 +168,7 @@ export function PlaceStoriesMobileSheet({
       />
       <aside
         role="dialog"
-        aria-label="Stories at place"
+        aria-label="Lags at place"
         className={`fixed z-40 bg-[#F3F1EB] flex flex-col shadow-[0_-4px_20px_rgba(0,0,0,0.1)]
           left-0 right-0 bottom-0 h-[70vh] rounded-t-[24px]
           transition-transform duration-200

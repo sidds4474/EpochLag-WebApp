@@ -33,7 +33,7 @@ function titleFor(t: LibraryThread): string {
     t.latestStory?.title ||
     t.promptCard?.title ||
     t.promptCard?.content ||
-    "Untitled story"
+    "Untitled lag"
   );
 }
 

@@ -888,7 +888,7 @@ export default function StoryComposer({
     if (!saved && !draftLockWarnedRef.current) {
       draftLockWarnedRef.current = true;
       toast.error(
-        "This story is open in another tab. To avoid losing work, this tab won't autosave until that one closes.",
+        "This lag is open in another tab. To avoid losing work, this tab won't autosave until that one closes.",
         { id: "draft-owned-elsewhere", duration: 8000 }
       );
     }
@@ -1084,14 +1084,14 @@ export default function StoryComposer({
   async function handlePublish() {
     if (submitting) return;
     if (!title.trim()) {
-      toast.error("Give your story a title");
+      toast.error("Give your lag a title");
       return;
     }
     const hasContent = blocks.some((b) =>
       b.type === "text" ? b.text.trim().length > 0 : true
     );
     if (!hasContent) {
-      toast.error("Add some text or media to your story");
+      toast.error("Add some text or media to your lag");
       return;
     }
     // Answering a prompt or adding to an existing thread inherits the
@@ -1307,14 +1307,14 @@ export default function StoryComposer({
     const storyId = storyIdRef.current;
     if (!storyId) return;
     if (!title.trim()) {
-      toast.error("Give your story a title");
+      toast.error("Give your lag a title");
       return;
     }
     const hasContent = blocksRef.current.some((b) =>
       b.type === "text" ? b.text.trim().length > 0 : true
     );
     if (!hasContent) {
-      toast.error("Add some text or media to your story");
+      toast.error("Add some text or media to your lag");
       return;
     }
     if (recording) {
@@ -1449,7 +1449,7 @@ export default function StoryComposer({
         /* silent — fire-and-forget insurance */
       }
 
-      toast.success("Story updated");
+      toast.success("Lag updated");
       onSaved?.();
     } catch (err) {
       const message =
@@ -4028,7 +4028,7 @@ function MediaBlockBody({
 // Centered italic-serif title input used only on the landing / recording
 // screen. The compose phase retains the rounded-pill `TitleInput` because
 // it sits in a dense block editor where the underline look wouldn't
-// register. Placeholder reads "Title Your Story" per Figma.
+// register. Placeholder reads "Title Your Lag" per Figma.
 function LandingTitleInput({
   value,
   onChange,
@@ -4042,7 +4042,7 @@ function LandingTitleInput({
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Title Your Story"
+        placeholder="Title Your Lag"
         className="w-full bg-transparent pt-[8px] pb-[10px] text-center font-ivy font-normal text-[#848484] text-[20px] placeholder:font-ivy placeholder:font-normal placeholder:text-[#848484] border-b border-[#D6D3CA] focus:outline-none focus:border-[#2B2B2B]"
       />
     </div>
@@ -4504,7 +4504,7 @@ function TitleInput({
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Title your story"
+        placeholder="Title your lag"
         className="w-full h-[48px] bg-white lg:bg-[#ededed] rounded-full pl-[46px] pr-[16px] font-montserrat font-medium text-primary-blue text-[16px] placeholder:text-[#848484] focus:outline-none focus:ring-2 focus:ring-primary-blue/15"
       />
     </label>
@@ -4691,7 +4691,7 @@ function SortableBlockRow({
           <TextBlockView
             value={block.text}
             onChange={(v) => onUpdate(block.id, { text: v })}
-            placeholder={index === 0 ? "Text" : "Tell your story"}
+            placeholder={index === 0 ? "Text" : "Tell your lag"}
             isOnly={isOnly}
             isEditing={isEditing}
             autoFocus={autoFocus}

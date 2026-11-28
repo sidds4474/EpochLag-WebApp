@@ -22,7 +22,7 @@ let cachedLocations: PlaceLocation[] | null = null;
 let cachedResolved: Record<string, ResolvedCoords> = {};
 
 const LOADING_MESSAGES = [
-  "Mapping your stories",
+  "Mapping your lags",
   "Finding your places",
   "Dropping pins",
   "Almost there",

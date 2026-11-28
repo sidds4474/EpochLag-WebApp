@@ -17,7 +17,6 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "react-hot-toast";
 import Avatar from "../../components/Avatar";
-import logoBg from "../../assets/images/logo_bg.png";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -128,19 +127,20 @@ export default function PromptViewer({ data, isDockingCard = false }: Props) {
       <div className="mt-[24px] md:mt-[32px] flex items-center justify-between gap-[16px]">
         <div className="flex items-center gap-[12px] min-w-0">
           {isDockingCard ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={logoBg.src}
-              alt=""
-              className="w-[44px] h-[44px] rounded-full"
-            />
+            <EpochMark size={44} />
           ) : (
             <Avatar user={promptAuthor ?? undefined} size={44} />
           )}
           <div className="leading-tight min-w-0">
-            <p className="font-montserrat font-semibold text-[#2C2C2C] text-[15px] md:text-[16px] truncate">
-              {isDockingCard ? "Epoch Lag" : promptAuthorName || "Someone"}
-            </p>
+            {isDockingCard ? (
+              <p className="font-ivy text-[#2C2C2C] text-[18px] md:text-[20px] truncate lowercase">
+                epoch lag
+              </p>
+            ) : (
+              <p className="font-montserrat font-semibold text-[#2C2C2C] text-[15px] md:text-[16px] truncate">
+                {promptAuthorName || "Someone"}
+              </p>
+            )}
             {!isDockingCard && (
               <p className="font-montserrat text-[#848484] text-[12px] md:text-[13px]">
                 Sent the prompt
@@ -423,4 +423,32 @@ function formatDate(iso?: string): string {
     day: "numeric",
     year: "numeric",
   });
+}
+
+// Concentric Epoch Lag mark — mirrors src/assets/svg/Logo.svg at a scalable
+// size. Used as the author-row avatar when the prompt is a docking card.
+function EpochMark({ size = 24 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden
+    >
+      <path
+        d="M11.6435 23.3376C18.074 23.3376 23.2869 18.1133 23.2869 11.6688C23.2869 5.22431 18.074 0 11.6435 0C5.21296 0 0 5.22431 0 11.6688C0 18.1133 5.21296 23.3376 11.6435 23.3376Z"
+        fill="#FCD6A5"
+      />
+      <path
+        d="M11.6434 19.835C16.1438 19.835 19.7921 16.1788 19.7921 11.6685C19.7921 7.15833 16.1438 3.50208 11.6434 3.50208C7.14294 3.50208 3.49463 7.15833 3.49463 11.6685C3.49463 16.1788 7.14294 19.835 11.6434 19.835Z"
+        fill="#EF9849"
+      />
+      <path
+        d="M11.6436 16.4481C14.2773 16.4481 16.4123 14.3084 16.4123 11.669C16.4123 9.02966 14.2773 6.89001 11.6436 6.89001C9.00999 6.89001 6.875 9.02966 6.875 11.669C6.875 14.3084 9.00999 16.4481 11.6436 16.4481Z"
+        fill="#D95F3B"
+      />
+    </svg>
+  );
 }

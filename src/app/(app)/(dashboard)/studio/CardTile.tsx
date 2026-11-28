@@ -105,7 +105,7 @@ function resolveCardTitle(card: UserCard): string {
   if (c) return c;
   const t = card.title?.trim();
   if (t) return t;
-  return "Untitled story";
+  return "Untitled lag";
 }
 
 // "Thu 8:12 PM" style. Short readable form; matches Figma.

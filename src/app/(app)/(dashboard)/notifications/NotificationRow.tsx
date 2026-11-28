@@ -259,9 +259,9 @@ function renderContent(n: Notification, firstName: string): Rendered | null {
         ),
       };
     case "loved_story":
-      return { copy: <>{b(firstName)} loved your story.</> };
+      return { copy: <>{b(firstName)} loved your lag.</> };
     case "commented_story":
-      return { copy: <>{b(firstName)} commented on your Story.</> };
+      return { copy: <>{b(firstName)} commented on your Lag.</> };
     case "accept_request":
     case "accepted_request":
       return {

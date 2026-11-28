@@ -58,7 +58,7 @@ export default function FilteredStoriesGrid({ filter }: { filter: FilterKey }) {
         setHasMore(pagination ? cur < total : fresh.length === PAGE_SIZE);
       } catch (err) {
         if (gen !== genRef.current) return;
-        setError(err instanceof Error ? err.message : "Couldn't load stories");
+        setError(err instanceof Error ? err.message : "Couldn't load lags");
         setHasMore(false);
       } finally {
         if (gen === genRef.current) setLoading(false);

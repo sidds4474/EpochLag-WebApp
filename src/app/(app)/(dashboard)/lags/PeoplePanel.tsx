@@ -217,7 +217,7 @@ export default function PeoplePanel() {
                           {personLabel(p)}
                         </p>
                         <p className="font-montserrat text-primary-blue/60 text-[12px] leading-[16px]">
-                          {count} {count === 1 ? "Story" : "Stories"}
+                          {count} {count === 1 ? "Lag" : "Lags"}
                         </p>
                       </div>
                     </button>
@@ -235,7 +235,7 @@ export default function PeoplePanel() {
       >
         {!selectedPerson ? (
           <p className="font-montserrat text-primary-blue/60 text-[13px] mt-[12px]">
-            {people === null ? "" : "Select a friend to see shared stories."}
+            {people === null ? "" : "Select a friend to see shared lags."}
           </p>
         ) : threads.length === 0 && loading ? (
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-[20px] gap-y-[32px]">

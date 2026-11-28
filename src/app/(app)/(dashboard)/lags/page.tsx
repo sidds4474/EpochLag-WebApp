@@ -138,7 +138,7 @@ export default function LagsAllPage() {
         setHasMore(more);
       } catch (err) {
         if (gen !== requestGenRef.current) return;
-        setError(err instanceof Error ? err.message : "Couldn't load stories");
+        setError(err instanceof Error ? err.message : "Couldn't load lags");
         setHasMore(false);
       } finally {
         if (gen === requestGenRef.current) setLoading(false);
@@ -200,7 +200,7 @@ export default function LagsAllPage() {
     } catch (err) {
       setThreads(previousThreads);
       toast.error(
-        err instanceof Error ? err.message : "Couldn't delete stories"
+        err instanceof Error ? err.message : "Couldn't delete lags"
       );
     }
   }, [filters.mode, exitSelect, selected, threads]);
@@ -444,7 +444,7 @@ export default function LagsAllPage() {
             </svg>
           </button>
           <span className="font-montserrat font-medium text-primary-blue text-[14px]">
-            {selectedCount} {selectedCount === 1 ? "Story" : "Stories"} selected
+            {selectedCount} {selectedCount === 1 ? "Lag" : "Lags"} selected
           </span>
           {/* Batch actions "···" — shown here when Albums ships.
           <button
@@ -473,8 +473,8 @@ export default function LagsAllPage() {
         }
         body={
           filters.mode === "deleted"
-            ? `${selectedCount} ${selectedCount === 1 ? "story" : "stories"} will be permanently removed. This can't be undone.`
-            : `${selectedCount} ${selectedCount === 1 ? "story" : "stories"} will be moved to Deleted. You have 30 days to restore.`
+            ? `${selectedCount} ${selectedCount === 1 ? "lag" : "lags"} will be permanently removed. This can't be undone.`
+            : `${selectedCount} ${selectedCount === 1 ? "lag" : "lags"} will be moved to Deleted. You have 30 days to restore.`
         }
         confirmLabel="Delete"
         destructive

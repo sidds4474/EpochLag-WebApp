@@ -259,7 +259,7 @@ export default function LagsPeoplePage() {
                       </div>
                       {typeof count === "number" && count > 0 && (
                         <div className="font-montserrat font-medium text-[#A5A5A5] text-[12px] md:text-[13px]">
-                          {count} {count === 1 ? "Story" : "Stories"}
+                          {count} {count === 1 ? "Lag" : "Lags"}
                         </div>
                       )}
                     </Link>

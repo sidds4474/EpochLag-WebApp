@@ -94,8 +94,15 @@ export default function PromptViewerPage() {
     setState({ kind: "loading" });
 
     if (fromDocking) {
-      fetchDockingCard(threadId)
-        .then((dock) => {
+      // Inspo-card notifications carry an id that may resolve as either a
+      // docking template (card_of_the_day / challenge / announcement) or an
+      // already-materialized user-card (moments and birthdays, which BE
+      // generates per-user without a docking-station row). Try the docking
+      // endpoint first; fall back to the user-card fetch so moment/birthday
+      // inspo rows still render in docking mode.
+      (async () => {
+        try {
+          const dock = await fetchDockingCard(threadId);
           if (cancelled) return;
           if (dock) {
             setState({
@@ -109,12 +116,30 @@ export default function PromptViewerPage() {
             });
             return;
           }
-          setState({ kind: "error", message: "This prompt is no longer available." });
-        })
-        .catch(() => {
-          if (!cancelled)
-            setState({ kind: "error", message: "Couldn't load this prompt." });
-        });
+        } catch {
+          /* fall through */
+        }
+        try {
+          const card = await fetchUserCard(threadId);
+          if (cancelled) return;
+          setState({
+            kind: "ready",
+            data: userCardToThread(card),
+            // Still render in docking mode — the notification was an inspo
+            // card, so the Epoch Lag header + Send-only CTA apply even
+            // though we fetched a user-card.
+            isDockingCard: true,
+          });
+          return;
+        } catch {
+          /* fall through */
+        }
+        if (!cancelled)
+          setState({
+            kind: "error",
+            message: "This prompt is no longer available.",
+          });
+      })();
       return () => {
         cancelled = true;
       };

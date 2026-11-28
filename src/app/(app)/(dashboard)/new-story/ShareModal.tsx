@@ -259,7 +259,7 @@ export default function ShareModal({
   async function handleExternalShare() {
     const shareText =
       shareContext === "story"
-        ? "Wanted to share this story with you on Epoch Lag\n\nhttps://epochlag.com"
+        ? "Wanted to share this lag with you on Epoch Lag\n\nhttps://epochlag.com"
         : "Saw this prompt on Epoch Lag and thought of you\n\nhttps://epochlag.com";
     if (typeof navigator !== "undefined" && navigator.share) {
       try {

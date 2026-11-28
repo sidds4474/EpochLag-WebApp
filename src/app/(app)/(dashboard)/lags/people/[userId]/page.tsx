@@ -67,7 +67,7 @@ export default function PersonStoriesPage({
           </div>
         )}
         <h2 className="font-ivy font-normal text-[#232323] text-[22px] md:text-[28px] truncate">
-          {person ? personDisplayName(person) : "Stories"}
+          {person ? personDisplayName(person) : "Lags"}
         </h2>
       </div>
       <FilteredStoriesGrid filter={{ personId: userId }} />

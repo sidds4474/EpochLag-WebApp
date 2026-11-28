@@ -405,7 +405,7 @@ export default function ReplyEditor({
           type="button"
           onClick={openPreview}
           disabled={!user}
-          aria-label="Preview story"
+          aria-label="Preview lag"
           className="cursor-pointer w-[32px] h-[32px] rounded-full text-primary-blue hover:bg-black/[0.04] flex items-center justify-center transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <EyeIcon width={18} height={18} />
@@ -438,7 +438,7 @@ export default function ReplyEditor({
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Title your story"
+            placeholder="Title your lag"
             className="flex-1 min-w-0 bg-transparent focus:outline-none font-montserrat text-primary-blue placeholder:text-primary-blue/40 text-[15px]"
           />
         </div>

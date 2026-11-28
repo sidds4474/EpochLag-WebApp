@@ -286,23 +286,28 @@ export default function InspirationCard() {
     let frame = 0;
     const compute = () => {
       frame = 0;
-      const first = scroller.querySelector<HTMLLIElement>(
-        "li[data-mobile-cell]",
+      const cells = Array.from(
+        scroller.querySelectorAll<HTMLLIElement>("li[data-mobile-cell]"),
       );
-      if (!first) return;
-      // Spacing between successive snap positions: cell width + inline gap.
-      // Read from the second cell when present so we don't hard-code the
-      // 12px gap value.
-      const second = scroller.querySelector<HTMLLIElement>(
-        'li[data-mobile-cell][data-index="1"]',
-      );
-      const step = second
-        ? second.offsetLeft - first.offsetLeft
-        : first.offsetWidth;
-      if (step <= 0) return;
-      const raw = (scroller.scrollLeft - first.offsetLeft) / step;
-      const next = Math.max(0, Math.min(total - 1, Math.round(raw)));
-      setMobileIdx(next);
+      if (cells.length === 0) return;
+      // Center-based detection: left-edge math undercounts by 1 at the end
+      // because the last cell can't be left-snapped — there isn't enough
+      // runway for a 50%-wide cell to pull its left edge to the viewport's
+      // left edge. Measuring against the viewport CENTER sidesteps that:
+      // at max scroll, the midpoint lands closer to the final cell so
+      // Math.round resolves to N-1 correctly.
+      const viewportCenter = scroller.scrollLeft + scroller.clientWidth / 2;
+      let best = 0;
+      let bestDist = Infinity;
+      for (const cell of cells) {
+        const cellCenter = cell.offsetLeft + cell.offsetWidth / 2;
+        const dist = Math.abs(cellCenter - viewportCenter);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = Number(cell.dataset.index ?? "0");
+        }
+      }
+      setMobileIdx(best);
     };
 
     const onScroll = () => {

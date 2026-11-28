@@ -20,10 +20,12 @@ import Avatar from "../../components/Avatar";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
+  MicIcon,
   SendIcon,
 } from "../../app/(app)/(dashboard)/icons";
 import SendToDrawer from "../../components/share/SendToDrawer";
 import { createAndShareFromDockingCard } from "../../lib/create/api";
+import { seedUserCard } from "../../lib/home/api";
 import { ApiError } from "../../lib/api/client";
 import type {
   Story,
@@ -80,6 +82,34 @@ export default function PromptViewer({ data, isDockingCard = false }: Props) {
 
   const [shareOpen, setShareOpen] = useState(false);
 
+  // Answer-it in docking mode routes through /new-lag (the Inspiration
+  // composer) instead of /reply. We seed a synthetic UserCard so the
+  // destination hydrates the prompt synchronously — same pattern as the
+  // Inspiration carousel's handleAnswer.
+  function handleAnswerDocking() {
+    const cardId = prompt?._id || "";
+    if (!cardId) return;
+    const now = new Date().toISOString();
+    seedUserCard({
+      _id: cardId,
+      type: "WHITE",
+      content: prompt?.content ?? null,
+      title: prompt?.title ?? null,
+      isTitleAvailable: Boolean(prompt?.title),
+      imageUrl: prompt?.imageUrl ?? null,
+      isBookmarked: false,
+      author: null,
+      birthdayDetails: null,
+      note: null,
+      tags: [],
+      storyThread: null,
+      cardType: "INSPO",
+      createdAt: now,
+      updatedAt: now,
+    });
+    router.push(`/new-lag?promptId=${encodeURIComponent(cardId)}`);
+  }
+
   async function handleDockingShareSend(
     userIds: string[],
     groupIds: string[],
@@ -132,15 +162,9 @@ export default function PromptViewer({ data, isDockingCard = false }: Props) {
             <Avatar user={promptAuthor ?? undefined} size={44} />
           )}
           <div className="leading-tight min-w-0">
-            {isDockingCard ? (
-              <p className="font-ivy text-[#2C2C2C] text-[18px] md:text-[20px] truncate lowercase">
-                epoch lag
-              </p>
-            ) : (
-              <p className="font-montserrat font-semibold text-[#2C2C2C] text-[15px] md:text-[16px] truncate">
-                {promptAuthorName || "Someone"}
-              </p>
-            )}
+            <p className="font-montserrat font-semibold text-[#2C2C2C] text-[15px] md:text-[16px] truncate">
+              {isDockingCard ? "Send the prompt" : promptAuthorName || "Someone"}
+            </p>
             {!isDockingCard && (
               <p className="font-montserrat text-[#848484] text-[12px] md:text-[13px]">
                 Sent the prompt
@@ -207,16 +231,26 @@ export default function PromptViewer({ data, isDockingCard = false }: Props) {
             </>
           )}
 
-          <div className={isDockingCard ? "mt-[8px]" : "mt-[20px]"}>
+          <div className={isDockingCard ? "mt-[8px] flex flex-col items-stretch gap-[10px]" : "mt-[20px]"}>
             {isDockingCard ? (
-              <button
-                type="button"
-                onClick={() => setShareOpen(true)}
-                className="w-full inline-flex items-center justify-center gap-[8px] bg-primary-orange text-white rounded-full px-[20px] py-[14px] font-montserrat text-[15px] md:text-[16px] hover:opacity-90 transition-opacity"
-              >
-                <SendIcon width={16} height={16} />
-                Send it
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={handleAnswerDocking}
+                  className="cursor-pointer w-full h-[46px] rounded-full bg-primary-orange text-white font-montserrat font-semibold text-[15px] inline-flex items-center justify-center gap-[8px] hover:opacity-90 transition-opacity"
+                >
+                  <MicIcon width={16} height={16} />
+                  Answer it
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShareOpen(true)}
+                  className="cursor-pointer w-full h-[46px] rounded-full border-[1.5px] border-[#2c2c2c] text-[#232323] font-montserrat font-medium text-[15px] inline-flex items-center justify-center gap-[8px] hover:bg-black/[0.03] transition-colors"
+                >
+                  <SendIcon width={16} height={16} />
+                  Send it
+                </button>
+              </>
             ) : (
               <Link
                 href={answerHref}

@@ -99,8 +99,8 @@ export default function EditInfoPage() {
             >
               <ChevronLeftIcon width={18} height={18} />
             </button>
-            <h1 className="font-montserrat font-bold text-primary-blue text-[22px] md:text-[28px] leading-tight">
-              Edit Info
+            <h1 className="font-ivy text-primary-blue text-[22px] md:text-[28px] leading-tight">
+              Edit Profile
             </h1>
           </div>
           <button

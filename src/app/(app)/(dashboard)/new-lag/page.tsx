@@ -70,7 +70,10 @@ export default function NewLagPage() {
         else if (draftId) router.push("/studio?tab=draft");
         else if (promptId) router.push("/inspiration");
         else if (albumId) router.push(`/albums/${albumId}`);
-        else router.push("/");
+        // Plain Create (center "+" → /new-story → /new-lag with no params)
+        // used to drop the user on "/" which is the marketing landing page.
+        // Keep signed-in users inside the app by landing them on Home.
+        else router.push("/home");
       }}
     />
   );

@@ -307,21 +307,41 @@ export default function LagsTimelinePage() {
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
-                className="h-[24px] w-[52px] rounded-full bg-[#f0f0f0] animate-pulse"
+                className="h-[24px] w-[52px] rounded-full bg-black/[0.08] animate-pulse"
               />
             ))}
           </div>
 
-          <div className="relative max-w-[860px] overflow-hidden">
-            <div className="relative pl-[32px] pr-[24px] md:pl-[40px] md:pr-[60px] pt-[20px] pb-[40px]">
-              {/* Spine skeleton */}
-              <div className="absolute left-[14px] md:left-[22px] top-[30px] bottom-[40px] w-[1px] bg-black/[0.06]" />
+          <div className="relative max-w-[980px]">
+            <div className="relative pr-[24px] md:pr-[60px] pt-[8px] pb-[40px]">
+              <div
+                aria-hidden
+                className="sr-only"
+                role="status"
+              >
+                Loading your timeline…
+              </div>
 
-              <div className="flex flex-col gap-[16px]">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="relative">
-                    <span className="absolute left-[-23px] top-1/2 -translate-y-1/2 w-[12px] h-[12px] rounded-full bg-[#f0f0f0]" />
-                    <div className="flex items-stretch bg-[#f0f0f0] rounded-[20px] p-[12px] md:p-[14px] gap-[14px] md:gap-[18px] animate-pulse h-[116px] md:h-[136px]" />
+              <div className="flex flex-col">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="relative flex items-center gap-[10px] md:gap-[18px] py-[10px] md:py-[12px]"
+                  >
+                    {/* Day / Month column skeleton */}
+                    <div className="shrink-0 w-[54px] md:w-[86px] flex flex-col items-center md:items-start gap-[6px] md:pl-[8px]">
+                      <div className="h-[32px] md:h-[44px] w-[40px] md:w-[56px] rounded-[6px] bg-black/[0.08] animate-pulse" />
+                      <div className="h-[12px] md:h-[14px] w-[30px] md:w-[42px] rounded-full bg-black/[0.08] animate-pulse" />
+                    </div>
+
+                    {/* Spine + dot */}
+                    <div className="relative shrink-0 self-stretch w-[14px] flex items-center justify-center">
+                      <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-[1.5px] bg-[#2c2c2c]/20" />
+                      <span className="relative w-[10px] h-[10px] rounded-full bg-black/[0.12] border-[1.5px] border-[#2c2c2c]/30 z-[2]" />
+                    </div>
+
+                    {/* Tile skeleton — matches TimelineTile proportions */}
+                    <div className="flex-1 min-w-0 bg-black/[0.08] rounded-[20px] h-[116px] md:h-[136px] animate-pulse" />
                   </div>
                 ))}
               </div>

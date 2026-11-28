@@ -14,12 +14,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { toast } from "react-hot-toast";
 import Avatar from "../../components/Avatar";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
+  SendIcon,
 } from "../../app/(app)/(dashboard)/icons";
+import SendToDrawer from "../../components/share/SendToDrawer";
+import { createAndShareFromDockingCard } from "../../lib/create/api";
+import { ApiError } from "../../lib/api/client";
 import type {
   Story,
   StoryAuthor,
@@ -30,6 +35,11 @@ import type {
 
 type Props = {
   data: ThreadResponse;
+  // When true the prompt is a docking-station TEMPLATE (not yet a user-card
+  // or a real thread). The viewer hides the responders list and swaps the
+  // "Answer this question" CTA for a Send pill that materializes the card
+  // on submit. See src/app/(app)/(dashboard)/thread/[threadId]/page.tsx.
+  isDockingCard?: boolean;
 };
 
 type Responder = {
@@ -39,7 +49,7 @@ type Responder = {
   latest: Story | null;
 };
 
-export default function PromptViewer({ data }: Props) {
+export default function PromptViewer({ data, isDockingCard = false }: Props) {
   const router = useRouter();
   const { thread, stories } = data;
   const prompt = thread.prompt;
@@ -48,7 +58,6 @@ export default function PromptViewer({ data }: Props) {
     prompt?.author ??
     (thread.participants ?? []).find((p) => p.role === "author") ??
     null;
-  console.log("[PromptViewer] prompt.author:", prompt?.author, "participants:", thread.participants);
   const promptAuthorName = fullName(promptAuthor);
   const promptTitle = (prompt?.content || prompt?.title || "").trim();
   const promptCover = prompt?.imageUrl || null;
@@ -68,6 +77,38 @@ export default function PromptViewer({ data }: Props) {
     const promptId = prompt?._id || "";
     return promptId ? `/reply/${promptId}` : "/new-story";
   }, [prompt?._id]);
+
+  const [shareOpen, setShareOpen] = useState(false);
+
+  async function handleDockingShareSend(
+    userIds: string[],
+    groupIds: string[],
+    note: string,
+  ) {
+    const cardId = prompt?._id || "";
+    if (!cardId) return;
+    try {
+      await createAndShareFromDockingCard({
+        cardId,
+        content: prompt?.content || prompt?.title || "",
+        type: "WHITE",
+        imageUrl: prompt?.imageUrl ?? null,
+        tags: [],
+        shareWith: userIds,
+        groupIds,
+        sendSeparately: false,
+        note,
+        privateCard: false,
+      });
+      toast.success("Prompt sent");
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : "Could not share. Please try again.";
+      throw new Error(message);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-[1100px] px-[16px] sm:px-[24px] md:px-[40px] pt-[16px] md:pt-[20px] pb-[48px] md:pb-[64px]">
@@ -304,9 +345,19 @@ function unansweredParticipants(
   promptAuthorId: string | undefined,
 ): ThreadParticipant[] {
   const responded = new Set(respondedIds);
-  return participants.filter(
-    (p) => p._id && !responded.has(p._id) && p._id !== promptAuthorId,
-  );
+  // Dedupe by _id — BE occasionally ships the same user twice when the
+  // participants array is merged from multiple source rows, which produced a
+  // React duplicate-key warning on the list render.
+  const seen = new Set<string>();
+  const out: ThreadParticipant[] = [];
+  for (const p of participants) {
+    if (!p._id || p._id === promptAuthorId) continue;
+    if (responded.has(p._id)) continue;
+    if (seen.has(p._id)) continue;
+    seen.add(p._id);
+    out.push(p);
+  }
+  return out;
 }
 
 function isVoiceStory(s: Story): boolean {

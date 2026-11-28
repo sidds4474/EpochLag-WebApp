@@ -2809,7 +2809,7 @@ export default function StoryComposer({
   // Preview phase — renders the composed Lag the way it'll appear in
   // the thread viewer once published. Desktop keeps the composer's
   // standard header chrome (Back / "Preview" title / Lag-Prompt toggle
-  // / help / Preview / Create Story) and the dashboard sidebar; mobile
+  // / help / Preview / Create Lag) and the dashboard sidebar; mobile
   // uses a minimal header + sticky "Create Lag" CTA. Both route the
   // user back to compose via the back button, so edits don't lose the
   // draft.
@@ -2932,7 +2932,7 @@ export default function StoryComposer({
         </div>
 
         {/* Mobile sticky action bar — Create Lag CTA. Desktop uses the
-            header Create Story button instead. */}
+            header Create Lag button instead. */}
         <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 px-[16px] pb-[16px] pt-[12px] bg-[#F3F1EC] border-t border-[#E5E3DD]">
           <button
             type="button"
@@ -3058,7 +3058,7 @@ export default function StoryComposer({
                 ? "Save"
                 : isReplyFlow
                   ? "Finish"
-                  : "Create Story"}
+                  : "Create Lag"}
           </button>
         </div>
       </div>
@@ -3286,7 +3286,7 @@ export default function StoryComposer({
       </div>
 
       {/* Mobile sticky bottom action bar. Step 1 shows Next; step 2 shows
-          Create Story. The floating BlockPicker is only visible in step 1 —
+          Create Lag. The floating BlockPicker is only visible in step 1 —
           rendered below with a step-aware `visible` prop. */}
       <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 px-[16px] pb-[16px] pt-[12px] bg-[#FFEFDC]">
         <button
@@ -3319,7 +3319,7 @@ export default function StoryComposer({
                 ? "Next"
                 : submitting
                   ? "Creating…"
-                  : "Create Story"}
+                  : "Create Lag"}
         </button>
       </div>
 

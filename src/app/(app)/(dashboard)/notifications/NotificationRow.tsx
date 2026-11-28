@@ -31,10 +31,15 @@ type DockingPayload = { cardId?: string; cardType?: string };
 
 function pickDocking(n: Notification): DockingPayload {
   const nested = n.navigation?.dockingDetails ?? {};
+  // Some BE payloads use `cardDetails` (the mobile-spec shape) instead of
+  // `dockingDetails`. Read both so we don't dead-end the tap.
+  const cardDetails =
+    (n.navigation as unknown as { cardDetails?: DockingPayload } | undefined)
+      ?.cardDetails ?? {};
   const flat = n as unknown as DockingPayload;
   return {
-    cardId: nested.cardId || flat.cardId,
-    cardType: nested.cardType || flat.cardType,
+    cardId: nested.cardId || cardDetails.cardId || flat.cardId,
+    cardType: nested.cardType || cardDetails.cardType || flat.cardType,
   };
 }
 
@@ -670,36 +675,23 @@ async function resolveRoute(n: Notification): Promise<string | null> {
       // Mobile routes to FindInspiration — the Inspiration tab, not Home.
       return "/inspiration";
     case "docking_station_card": {
-      // Previously everything collapsed to /home — meaning a tap on an inspo-
-      // card notification did nothing. Mirror mobile's handleDockingAction
-      // dispatcher: branch on cardType, fall back to Home only for unknowns.
+      // Docking cards are INSPO TEMPLATES (not user-owned yet). Route to the
+      // same /thread/:id prompt preview we use for human-sent prompts; the
+      // thread page detects the template case and PromptViewer renders in
+      // docking mode (no responders, Send pill in the CTA row).
+      //
+      // Fire progress "started" alongside so BE challenge/engagement counters
+      // reflect the tap regardless of what the user does next.
       const { cardId, cardType } = pickDocking(n);
       if (!cardId) return "/home";
-      switch (cardType) {
-        case "prompt":
-          return `/prompt/detail/${encodeURIComponent(cardId)}`;
-        case "moment":
-          return `/moments/${encodeURIComponent(cardId)}`;
-        case "challenge":
-          // Fire-and-forget progress tick so BE tracks the start regardless
-          // of whether the user actually completes the challenge afterwards.
-          // Web has no dedicated /challenges/<id> surface yet; land on the
-          // Inspiration grid with a highlight hint.
-          updateDockingItemProgress(cardId, {
-            status: "started",
-            cardType: "challenge",
-          }).catch(() => {
-            /* non-blocking telemetry */
-          });
-          return `/inspiration?card=${encodeURIComponent(cardId)}`;
-        default:
-          // Unknown cardType — live traffic ships values like "WHITE" that
-          // aren't in the mobile spec's enum. Rather than dumping users on
-          // /home (where they'd see no indication of which card the
-          // notification was about), land on /inspiration with the cardId
-          // hint so the grid can scroll/highlight it.
-          return `/inspiration?card=${encodeURIComponent(cardId)}`;
-      }
+      if (cardType === "moment") return `/moments/${encodeURIComponent(cardId)}`;
+      updateDockingItemProgress(cardId, {
+        status: "started",
+        cardType: cardType || undefined,
+      }).catch(() => {
+        /* non-blocking telemetry */
+      });
+      return `/thread/${encodeURIComponent(cardId)}`;
     }
     default:
       // Unknown/new notification type — the BE can ship types faster than the

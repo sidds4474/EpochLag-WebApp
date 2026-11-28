@@ -166,6 +166,38 @@ export async function shareUserCard(
   );
 }
 
+// Docking-station templates aren't user-cards yet, so /share returns
+// "Card not found". Mobile's workaround is to POST /api/user-card in one
+// shot with the share recipients baked in — BE materializes a new
+// user-card from the template AND ships it to the recipients atomically.
+// Field names match mobile's payload verbatim (BE Joi schema is picky):
+// `cardID` (uppercase D), JSON-stringified arrays, booleans as strings.
+export async function createAndShareFromDockingCard(input: {
+  cardId: string;
+  content: string;
+  type: UserCardType;
+  imageUrl?: string | null;
+  tags?: string[];
+  shareWith: string[];
+  groupIds: string[];
+  sendSeparately: boolean;
+  note: string;
+  privateCard?: boolean;
+}): Promise<void> {
+  const fd = new FormData();
+  fd.append("content", input.content);
+  fd.append("tags", JSON.stringify(input.tags ?? []));
+  fd.append("shareWith", JSON.stringify(input.shareWith));
+  fd.append("groupIds", JSON.stringify(input.groupIds));
+  if (input.imageUrl) fd.append("imageUrl", input.imageUrl);
+  fd.append("type", input.type);
+  fd.append("sendSeparately", String(input.sendSeparately));
+  fd.append("note", input.note || "");
+  fd.append("privateCard", String(Boolean(input.privateCard)));
+  fd.append("cardID", input.cardId);
+  await api.post<Envelope<unknown>>("/api/user-card", fd);
+}
+
 export type UploadToken = {
   uploadUrl: string;
   uploadParams: Record<string, string>;

@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { fetchThread } from "../../../../../lib/interactions/api";
-import { fetchUserCard } from "../../../../../lib/home/api";
+import { fetchDockingCard, fetchUserCard } from "../../../../../lib/home/api";
 import { ApiError } from "../../../../../lib/api/client";
 import type { ThreadResponse, UserCard } from "../../../../../types/home";
 import PromptViewer from "../../../../../views/Thread/PromptViewer";
@@ -16,7 +16,7 @@ import { threadHasRealPrompt } from "../../../../../views/Thread/threadPrompt";
 
 type State =
   | { kind: "loading" }
-  | { kind: "ready"; data: ThreadResponse }
+  | { kind: "ready"; data: ThreadResponse; isDockingCard: boolean }
   | { kind: "error"; message: string };
 
 function userCardToThread(card: UserCard): ThreadResponse {
@@ -46,6 +46,34 @@ function userCardToThread(card: UserCard): ThreadResponse {
   };
 }
 
+// Docking-station card → synthetic ThreadResponse. The card is a TEMPLATE
+// with no participants and no responders, so the resulting thread is
+// intentionally empty. PromptViewer reads `isDockingCard` from the state and
+// hides the responders list + swaps the CTA for Send.
+function dockingCardToThread(cardId: string, card: {
+  title?: string;
+  message?: string;
+  imagePath?: string | null;
+}): ThreadResponse {
+  return {
+    thread: {
+      _id: cardId,
+      prompt: {
+        _id: cardId,
+        content: card.message || card.title || "",
+        title: card.title || null,
+        imageUrl: card.imagePath || null,
+        isTitleAvailable: Boolean(card.title),
+        note: null,
+        author: null,
+      },
+      participants: [],
+    },
+    stories: [],
+    isBookmarked: false,
+  };
+}
+
 
 export default function PromptViewerPage() {
   const router = useRouter();
@@ -68,7 +96,7 @@ export default function PromptViewerPage() {
           router.replace(`/thread/${threadId}/story/${data.stories[0]._id}`);
           return;
         }
-        setState({ kind: "ready", data });
+        setState({ kind: "ready", data, isDockingCard: false });
       })
       .catch(async (threadErr: unknown) => {
         if (cancelled) return;
@@ -78,20 +106,51 @@ export default function PromptViewerPage() {
         try {
           const card = await fetchUserCard(threadId);
           if (cancelled) return;
-          setState({ kind: "ready", data: userCardToThread(card) });
+          setState({
+            kind: "ready",
+            data: userCardToThread(card),
+            isDockingCard: false,
+          });
+          return;
         } catch {
-          if (cancelled) return;
-          // When the thread call was a 403, the viewer simply isn't on the
-          // thread — the user-card 404 message ("Card not found") is a
-          // misleading surface. Prefer the access-denied wording in that case.
-          const message =
-            threadErr instanceof ApiError && threadErr.status === 403
-              ? "You don't have access to this thread."
-              : threadErr instanceof Error
-                ? threadErr.message
-                : "Couldn't load this thread";
-          setState({ kind: "error", message });
+          /* fall through to docking-card lookup */
         }
+
+        // Docking-station cards are INSPO TEMPLATES — they don't exist as
+        // threads or user-cards until the viewer interacts with them, so a
+        // notification tap arrives here with an id neither of the previous
+        // calls can resolve. Enrich from the docking endpoint and render in
+        // "docking mode" so Send materializes a real user-card on submit.
+        try {
+          const dock = await fetchDockingCard(threadId);
+          if (cancelled) return;
+          if (dock) {
+            setState({
+              kind: "ready",
+              data: dockingCardToThread(threadId, {
+                title: dock.title,
+                message: dock.message,
+                imagePath: dock.imagePath,
+              }),
+              isDockingCard: true,
+            });
+            return;
+          }
+        } catch {
+          /* no-op */
+        }
+
+        if (cancelled) return;
+        // When the thread call was a 403, the viewer simply isn't on the
+        // thread — the user-card 404 message ("Card not found") is a
+        // misleading surface. Prefer the access-denied wording in that case.
+        const message =
+          threadErr instanceof ApiError && threadErr.status === 403
+            ? "You don't have access to this thread."
+            : threadErr instanceof Error
+              ? threadErr.message
+              : "Couldn't load this thread";
+        setState({ kind: "error", message });
       });
 
     return () => {
@@ -113,7 +172,10 @@ export default function PromptViewerPage() {
             </p>
           </div>
         ) : (
-          <PromptViewer data={state.data} />
+          <PromptViewer
+            data={state.data}
+            isDockingCard={state.isDockingCard}
+          />
         )}
       </div>
     </div>

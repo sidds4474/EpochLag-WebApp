@@ -214,7 +214,7 @@ export default function SendToDrawer({
 
   // Escape closes the sheet. Every other pop-up in the app dismisses on
   // Escape; this one had no keyboard handling at all, so keyboard users had
-  // no way out — and from the post-publish "Story Created" screen the open
+  // no way out — and from the post-publish "Lag Created" screen the open
   // sheet also sat over the Done button, which read as being stuck.
   useEffect(() => {
     if (!open) return;

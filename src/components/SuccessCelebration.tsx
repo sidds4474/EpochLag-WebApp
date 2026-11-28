@@ -20,7 +20,7 @@ function prefersReducedMotion(): boolean {
 }
 
 type Props = {
-  /** Big centered headline, e.g. "Story Created!" / "Moment Added!". */
+  /** Big centered headline, e.g. "Lag Created!" / "Moment Added!". */
   title: string;
   /** Override the default title classes (font, weight, size). */
   titleClassName?: string;

@@ -6,7 +6,7 @@
 // this page redirects to the first story so no broken-hero state renders.
 
 import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { fetchThread } from "../../../../../lib/interactions/api";
 import { fetchDockingCard, fetchUserCard } from "../../../../../lib/home/api";
 import { ApiError } from "../../../../../lib/api/client";
@@ -78,7 +78,13 @@ function dockingCardToThread(cardId: string, card: {
 export default function PromptViewerPage() {
   const router = useRouter();
   const params = useParams<{ threadId: string }>();
+  const searchParams = useSearchParams();
   const threadId = params?.threadId ?? "";
+  // The notification router adds ?from=docking so we know up front this is
+  // an inspo template (no author, no participants, Send-only CTA). Without
+  // this hint the fetchThread call would succeed with a synthetic empty
+  // thread and we'd render the "Someone sent the prompt" chrome.
+  const fromDocking = searchParams?.get("from") === "docking";
 
   const [state, setState] = useState<State>({ kind: "loading" });
 
@@ -86,6 +92,33 @@ export default function PromptViewerPage() {
     if (!threadId) return;
     let cancelled = false;
     setState({ kind: "loading" });
+
+    if (fromDocking) {
+      fetchDockingCard(threadId)
+        .then((dock) => {
+          if (cancelled) return;
+          if (dock) {
+            setState({
+              kind: "ready",
+              data: dockingCardToThread(threadId, {
+                title: dock.title,
+                message: dock.message,
+                imagePath: dock.imagePath,
+              }),
+              isDockingCard: true,
+            });
+            return;
+          }
+          setState({ kind: "error", message: "This prompt is no longer available." });
+        })
+        .catch(() => {
+          if (!cancelled)
+            setState({ kind: "error", message: "Couldn't load this prompt." });
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
 
     fetchThread(threadId)
       .then(({ data }) => {
@@ -156,7 +189,7 @@ export default function PromptViewerPage() {
     return () => {
       cancelled = true;
     };
-  }, [threadId, router]);
+  }, [threadId, router, fromDocking]);
 
   return (
     <div className="min-h-full flex flex-col bg-[#F3F1EB]">

@@ -691,7 +691,10 @@ async function resolveRoute(n: Notification): Promise<string | null> {
       }).catch(() => {
         /* non-blocking telemetry */
       });
-      return `/thread/${encodeURIComponent(cardId)}`;
+      // ?from=docking hint — tells the thread page to resolve via the
+      // docking endpoint first so the "Epoch Lag" author + Send-only CTA
+      // render even when the id happens to collide with a real thread id.
+      return `/thread/${encodeURIComponent(cardId)}?from=docking`;
     }
     default:
       // Unknown/new notification type — the BE can ship types faster than the

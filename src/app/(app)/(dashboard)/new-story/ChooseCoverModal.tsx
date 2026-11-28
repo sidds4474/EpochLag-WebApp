@@ -6,6 +6,7 @@ import {
   type GradientCover,
 } from "../../../../lib/create/api";
 import { compressImage } from "../../../../lib/images";
+import { toResponsiveImage } from "../../../../lib/cloudinary";
 import { useModalA11y } from "../../../../lib/useModalA11y";
 import { CloseIcon, UploadIcon } from "../icons";
 
@@ -192,6 +193,13 @@ export default function ChooseCoverModal({
                 const url = c.imageUrl || c.url;
                 if (!url) return null;
                 const active = picked === url;
+                // Tiles render at ~120 CSS px in a 3-col grid inside a
+                // ≤440 px drawer. Ask Cloudinary for a 400 px webp — cuts
+                // the per-tile payload from multi-MB originals to ~15 KB,
+                // which was the main reason the picker took forever to
+                // populate. Non-Cloudinary URLs pass through unchanged.
+                const thumb = toResponsiveImage(url, 400) ?? url;
+                const thumb2x = toResponsiveImage(url, 800) ?? url;
                 return (
                   <button
                     key={c._id ?? `${url}-${i}`}
@@ -209,10 +217,14 @@ export default function ChooseCoverModal({
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={url}
+                      src={thumb}
+                      srcSet={`${thumb} 1x, ${thumb2x} 2x`}
                       alt=""
+                      width={120}
+                      height={120}
                       className="absolute inset-0 w-full h-full object-cover"
                       loading="lazy"
+                      decoding="async"
                       // Blank tiles were the curated image 429-ing / failing to
                       // load — drop the broken img so the gradient shows instead.
                       onError={(e) => {

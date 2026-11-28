@@ -10,6 +10,7 @@ import {
   type GradientCover,
 } from "../../../../lib/create/api";
 import { compressImage } from "../../../../lib/images";
+import { toResponsiveImage } from "../../../../lib/cloudinary";
 import { CloseIcon, UploadIcon } from "../icons";
 
 type Props = {
@@ -182,6 +183,13 @@ export default function CoverPickerModal({ open, onClose }: Props) {
               covers.map((c, i) => {
                 const url = c.imageUrl || c.url;
                 if (!url) return null;
+                // Tiles render at ~240 CSS px wide (16/9, 2-col in a
+                // ≤520 px drawer). Thumbnail via Cloudinary so the picker
+                // isn't downloading multi-MB originals just to paint the
+                // grid — `pickCurated` below still fetches the full-res
+                // URL when the user commits.
+                const thumb = toResponsiveImage(url, 600) ?? url;
+                const thumb2x = toResponsiveImage(url, 1200) ?? url;
                 return (
                   <button
                     key={c._id ?? `${url}-${i}`}
@@ -196,10 +204,14 @@ export default function CoverPickerModal({ open, onClose }: Props) {
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={url}
+                      src={thumb}
+                      srcSet={`${thumb} 1x, ${thumb2x} 2x`}
                       alt=""
+                      width={240}
+                      height={135}
                       className="absolute inset-0 w-full h-full object-cover"
                       loading="lazy"
+                      decoding="async"
                       // Drop broken tiles so the gradient underneath shows.
                       onError={(e) => {
                         e.currentTarget.style.display = "none";

@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "react-hot-toast";
 import Avatar from "../../components/Avatar";
+import logoBg from "../../assets/images/logo_bg.png";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -122,20 +123,32 @@ export default function PromptViewer({ data, isDockingCard = false }: Props) {
         <ChevronLeftIcon width={18} height={18} />
       </button>
 
-      {/* Author row */}
+      {/* Author row — swaps to an "Epoch Lag" badge for docking templates
+          since there's no human author. */}
       <div className="mt-[24px] md:mt-[32px] flex items-center justify-between gap-[16px]">
         <div className="flex items-center gap-[12px] min-w-0">
-          <Avatar user={promptAuthor ?? undefined} size={44} />
+          {isDockingCard ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={logoBg.src}
+              alt=""
+              className="w-[44px] h-[44px] rounded-full"
+            />
+          ) : (
+            <Avatar user={promptAuthor ?? undefined} size={44} />
+          )}
           <div className="leading-tight min-w-0">
             <p className="font-montserrat font-semibold text-[#2C2C2C] text-[15px] md:text-[16px] truncate">
-              {promptAuthorName || "Someone"}
+              {isDockingCard ? "Epoch Lag" : promptAuthorName || "Someone"}
             </p>
-            <p className="font-montserrat text-[#848484] text-[12px] md:text-[13px]">
-              Sent the prompt
-            </p>
+            {!isDockingCard && (
+              <p className="font-montserrat text-[#848484] text-[12px] md:text-[13px]">
+                Sent the prompt
+              </p>
+            )}
           </div>
         </div>
-        {hasNote && (
+        {hasNote && !isDockingCard && (
           <button
             type="button"
             className="shrink-0 inline-flex items-center gap-[6px] rounded-full border border-[#092E4A]/30 text-[#2C2C2C] px-[16px] py-[8px] font-montserrat text-[13px] md:text-[14px] hover:bg-black/[0.03] transition-colors"
@@ -161,45 +174,74 @@ export default function PromptViewer({ data, isDockingCard = false }: Props) {
           <Polaroid src={promptCover} />
         </div>
 
-        {/* Responders column */}
+        {/* Responders column (hidden for docking templates — no one has
+            answered an inspo card yet by definition). */}
         <div className="min-w-0">
-          <ul>
-            {responders.map((r, i) => (
-              <ResponderRow
-                key={r.key}
-                responder={r}
-                threadId={thread._id}
-                isLast={
-                  i === responders.length - 1 && unanswered.length === 0
-                }
-              />
-            ))}
-            {unanswered.map((p, i) => (
-              <UnansweredRow
-                key={p._id}
-                person={p}
-                isLast={i === unanswered.length - 1}
-              />
-            ))}
-          </ul>
+          {!isDockingCard && (
+            <>
+              <ul>
+                {responders.map((r, i) => (
+                  <ResponderRow
+                    key={r.key}
+                    responder={r}
+                    threadId={thread._id}
+                    isLast={
+                      i === responders.length - 1 && unanswered.length === 0
+                    }
+                  />
+                ))}
+                {unanswered.map((p, i) => (
+                  <UnansweredRow
+                    key={p._id}
+                    person={p}
+                    isLast={i === unanswered.length - 1}
+                  />
+                ))}
+              </ul>
 
-          {responders.length === 0 && unanswered.length === 0 && (
-            <p className="font-montserrat text-[#848484] text-[14px] py-[16px]">
-              No responses yet.
-            </p>
+              {responders.length === 0 && unanswered.length === 0 && (
+                <p className="font-montserrat text-[#848484] text-[14px] py-[16px]">
+                  No responses yet.
+                </p>
+              )}
+            </>
           )}
 
-          <div className="mt-[20px]">
-            <Link
-              href={answerHref}
-              className="w-full inline-flex items-center justify-center gap-[8px] bg-primary-orange text-white rounded-full px-[20px] py-[14px] font-montserrat text-[15px] md:text-[16px] hover:opacity-90 transition-opacity"
-            >
-              <span className="text-[18px] leading-none">+</span>
-              Answer this question
-            </Link>
+          <div className={isDockingCard ? "mt-[8px]" : "mt-[20px]"}>
+            {isDockingCard ? (
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                className="w-full inline-flex items-center justify-center gap-[8px] bg-primary-orange text-white rounded-full px-[20px] py-[14px] font-montserrat text-[15px] md:text-[16px] hover:opacity-90 transition-opacity"
+              >
+                <SendIcon width={16} height={16} />
+                Send it
+              </button>
+            ) : (
+              <Link
+                href={answerHref}
+                className="w-full inline-flex items-center justify-center gap-[8px] bg-primary-orange text-white rounded-full px-[20px] py-[14px] font-montserrat text-[15px] md:text-[16px] hover:opacity-90 transition-opacity"
+              >
+                <span className="text-[18px] leading-none">+</span>
+                Answer this question
+              </Link>
+            )}
           </div>
         </div>
       </div>
+
+      {isDockingCard && (
+        <SendToDrawer
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          onSend={handleDockingShareSend}
+          shareContext="prompt"
+          showMessageInput
+          shareTarget={
+            prompt?._id ? { kind: "prompt", id: prompt._id } : undefined
+          }
+        />
+      )}
     </div>
   );
 }

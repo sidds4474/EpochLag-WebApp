@@ -53,12 +53,17 @@ export function ChipRow({
         selected={!!music}
         onClick={onOpenMusic}
       />
+      {/* Tag People — feature retired. Chip hidden; wiring + sheet kept
+          behind the scenes so the feature can be revived later without
+          re-threading props. */}
+      {/*
       <Chip
         icon={<PeopleIcon />}
         label={peopleCount > 0 ? `${peopleCount} tagged` : "People"}
         selected={peopleCount > 0}
         onClick={onOpenPeople}
       />
+      */}
     </div>
   );
 }

@@ -3116,10 +3116,12 @@ export default function StoryComposer({
           >
             <MusicChip value={music} onChange={setMusic} />
           </MetaChip>
-          <TagPeopleChip
+          {/* Tag People — feature retired; chip hidden. Sheet + state
+              kept mounted below so re-enabling is a one-line uncomment. */}
+          {/* <TagPeopleChip
             selected={taggedPeople}
             onOpen={() => setShowTagPeople(true)}
-          />
+          /> */}
 
           <div className="h-[2px] w-full bg-[#d9d9d9] my-[8px] shrink-0" />
 
@@ -5266,6 +5268,10 @@ function MobileMetaChipRow({
         <LocationChip value={location} onChange={onLocation} variant="compact" />
         <DateChip value={dateOfStory} onChange={onDate} variant="compact" />
         <MusicChip value={music} onChange={onMusic} variant="compact" />
+        {/* Tag People — feature retired; mobile pill hidden across every
+            mode. Props + label logic kept so re-enabling is a one-line
+            uncomment. */}
+        {/*
         <button
           type="button"
           onClick={onOpenTagPeople}
@@ -5281,6 +5287,7 @@ function MobileMetaChipRow({
             </span>
           )}
         </button>
+        */}
       </div>
     </div>
   );

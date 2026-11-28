@@ -69,7 +69,9 @@ export function RightRail({
         <div className="flex flex-col gap-[10px]">
           <LocationChip value={location} onChange={onLocationChange} variant="rail" />
           <DateChip value={date} onChange={onDateChange} variant="rail" />
-          <PeopleRailChip count={peopleCount} onClick={onOpenPeople} />
+          {/* Tag People — feature retired; chip hidden. Props + helper kept
+              in place so we can bring it back without re-wiring. */}
+          {/* <PeopleRailChip count={peopleCount} onClick={onOpenPeople} /> */}
         </div>
       )}
 

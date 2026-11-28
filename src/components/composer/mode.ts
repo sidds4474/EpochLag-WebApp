@@ -132,7 +132,7 @@ export function getComposerChrome(mode: ComposerMode): ComposerChrome {
         showPromptBanner: true,
         showPillRow: true,
         showMetaChips: true,
-        primaryCtaLabel: "Create Story",
+        primaryCtaLabel: "Create Lag",
         previewShareLabel: "Share Lag",
         headerTitle: "Inspiration",
       };
@@ -196,7 +196,7 @@ export function getComposerChrome(mode: ComposerMode): ComposerChrome {
         showPromptBanner: false,
         showPillRow: true,
         showMetaChips: true,
-        primaryCtaLabel: "Create Story",
+        primaryCtaLabel: "Create Lag",
         previewShareLabel: "Share Lag",
         headerTitle: "Resume draft",
       };
@@ -213,7 +213,7 @@ export function getComposerChrome(mode: ComposerMode): ComposerChrome {
         showPromptBanner: false,
         showPillRow: true,
         showMetaChips: true,
-        primaryCtaLabel: "Create Story",
+        primaryCtaLabel: "Create Lag",
         previewShareLabel: "Share Lag",
         headerTitle: "Create",
       };

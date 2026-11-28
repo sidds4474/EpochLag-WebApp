@@ -798,7 +798,7 @@ function SharedLagsSection({
         </p>
       ) : (
         <>
-          <ul className="mt-[16px] md:mt-[20px] grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-[20px] md:gap-[24px]">
+          <ul className="mt-[16px] md:mt-[20px] flex flex-col md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-[24px]">
             {list.map((lag) => (
               <SharedLagCard key={lag._id} lag={lag} />
             ))}
@@ -839,7 +839,66 @@ function SharedLagCard({ lag }: { lag: CirclePersonLag }) {
 
   return (
     <li>
-      <Link href={href} className="block group">
+      {/* Mobile: row layout matching the Lags tab / Interactions tab card
+          (polaroid thumb + title + date + avatar stack). Desktop keeps the
+          existing cover-first card grid. */}
+      <Link
+        href={href}
+        className="md:hidden flex items-start gap-[14px] py-[14px] border-b border-black/10 group last:border-b-0"
+      >
+        <div className="relative shrink-0 bg-white p-[7px] rounded-[2px] shadow-[0_3px_4px_rgba(0,0,0,0.25)]">
+          <div className="relative w-[86px] h-[91px] overflow-hidden bg-primary-blue/10">
+            {cover ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={cover}
+                alt=""
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+            ) : null}
+          </div>
+        </div>
+        <div className="flex-1 min-w-0 flex flex-col gap-[6px] pt-[4px]">
+          <h3 className="font-ivy font-normal text-[15px] leading-[1.3] text-[#232323] break-words line-clamp-2">
+            {title}
+          </h3>
+          <p className="font-montserrat text-[#848484] text-[13px]">{date}</p>
+          {(participants.length > 0 || commentCount > 0) && (
+            <div className="flex items-center gap-[8px] mt-[2px]">
+              <div className="flex items-center">
+                {participants.map((p, i) => (
+                  <span
+                    key={p._id}
+                    className={`w-[22px] h-[22px] rounded-full ring-2 ring-white overflow-hidden ${
+                      i > 0 ? "-ml-[8px]" : ""
+                    }`}
+                  >
+                    <Avatar
+                      user={{
+                        firstName: p.firstName || "",
+                        profilePicture: p.profilePicture || null,
+                      }}
+                      size={22}
+                    />
+                  </span>
+                ))}
+                {extra > 0 && (
+                  <span className="w-[22px] h-[22px] -ml-[8px] rounded-full ring-2 ring-white bg-[#848484] text-white font-montserrat text-[10px] flex items-center justify-center">
+                    +{extra}
+                  </span>
+                )}
+              </div>
+              {commentCount > 0 && (
+                <span className="font-montserrat text-[#2C2C2C] text-[12px]">
+                  {commentCount}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      </Link>
+
+      <Link href={href} className="hidden md:block group">
         <div className="bg-white shadow-[0_8px_20px_rgba(0,0,0,0.12)] p-[10px] pb-[14px]">
           {cover ? (
             /* eslint-disable-next-line @next/next/no-img-element */

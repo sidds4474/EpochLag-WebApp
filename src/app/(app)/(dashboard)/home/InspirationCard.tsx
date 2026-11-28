@@ -239,8 +239,13 @@ export default function InspirationCard() {
   const [cards, setCards] = useState<UserCard[] | null>(cachedCards);
   const [loading, setLoading] = useState(cachedCards === null);
   const [idx, setIdx] = useState(0);
+  // Mobile has its own active index driven by the swipe position, kept
+  // separate from `idx` so the desktop auto-advance timer doesn't tug the
+  // dots out from under the user's finger.
+  const [mobileIdx, setMobileIdx] = useState(0);
   const [paused, setPaused] = useState(false);
   const inFlight = useRef(false);
+  const mobileScrollerRef = useRef<HTMLUListElement | null>(null);
 
   useEffect(() => {
     const fresh = Date.now() - loadedAt < FRESHNESS_MS;
@@ -269,6 +274,49 @@ export default function InspirationCard() {
 
   const items = useMemo(() => (cards ?? []).slice(0, PAGE_LIMIT), [cards]);
   const total = items.length;
+
+  // Track which card is centered in the mobile strip so the dots light up as
+  // the user swipes. Measuring scrollLeft against the first cell's offset
+  // beats IntersectionObserver here because the strip snaps and quick
+  // swipes can skip cleanly across observer thresholds without firing.
+  useEffect(() => {
+    const scroller = mobileScrollerRef.current;
+    if (!scroller || total < 2) return;
+
+    let frame = 0;
+    const compute = () => {
+      frame = 0;
+      const first = scroller.querySelector<HTMLLIElement>(
+        "li[data-mobile-cell]",
+      );
+      if (!first) return;
+      // Spacing between successive snap positions: cell width + inline gap.
+      // Read from the second cell when present so we don't hard-code the
+      // 12px gap value.
+      const second = scroller.querySelector<HTMLLIElement>(
+        'li[data-mobile-cell][data-index="1"]',
+      );
+      const step = second
+        ? second.offsetLeft - first.offsetLeft
+        : first.offsetWidth;
+      if (step <= 0) return;
+      const raw = (scroller.scrollLeft - first.offsetLeft) / step;
+      const next = Math.max(0, Math.min(total - 1, Math.round(raw)));
+      setMobileIdx(next);
+    };
+
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(compute);
+    };
+
+    compute();
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      scroller.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [total]);
 
   // 6-second auto-advance, paused on hover / when tab is hidden.
   useEffect(() => {
@@ -382,11 +430,16 @@ export default function InspirationCard() {
 
       {/* ---------- Mobile: horizontal peek-strip ---------- */}
       {total > 0 && (
-        <div className="mt-[18px] sm:hidden -mx-[16px] px-[16px] overflow-x-auto scroll-smooth snap-x snap-mandatory [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-          <ul className="flex gap-[12px] py-[6px]">
+        <div className="mt-[18px] sm:hidden">
+          <ul
+            ref={mobileScrollerRef}
+            className="-mx-[16px] px-[16px] flex gap-[12px] py-[6px] overflow-x-auto scroll-smooth snap-x snap-mandatory [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+          >
             {items.map((c, i) => (
               <li
                 key={`${c._id}-${i}`}
+                data-mobile-cell
+                data-index={i}
                 className="snap-start shrink-0 w-[50%]"
               >
                 <MobileCard c={c} index={i} />
@@ -395,10 +448,14 @@ export default function InspirationCard() {
           </ul>
           {total > 1 && (
             <div className="mt-[14px] flex justify-center gap-[6px]">
-              {items.slice(0, Math.min(total, 7)).map((_, i) => (
+              {items.map((_, i) => (
                 <span
                   key={i}
-                  className="h-[6px] w-[6px] rounded-full bg-black/20"
+                  className={`h-[6px] rounded-full transition-all ${
+                    i === mobileIdx
+                      ? "w-[18px] bg-primary-orange"
+                      : "w-[6px] bg-black/20"
+                  }`}
                   aria-hidden="true"
                 />
               ))}

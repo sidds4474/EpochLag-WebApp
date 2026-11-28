@@ -151,14 +151,34 @@ export default function PlacePanelStoryRow({ thread }: PlacePanelStoryRowProps) 
     setMounted(true);
   }, []);
 
+  // Prefer the deep link straight to the latest story so mobile avoids
+  // the `/thread/:id` → `/thread/:id/story/:sid` redirect in
+  // thread/[threadId]/page.tsx. Fewer jumps = less flicker between the
+  // sheet closing and the lag view mounting.
+  const latestStoryId = thread.latestStory?._id;
+  const href = latestStoryId
+    ? `/thread/${thread._id}/story/${latestStoryId}`
+    : `/thread/${thread._id}`;
+
   return (
     <>
-      <Link
-        href={`/thread/${thread._id}`}
-        className="relative flex items-start gap-[12px] py-[12px] border-b border-black/10 last:border-b-0"
-      >
+      {/* Row structure uses an absolute-positioned Link overlay instead of
+          wrapping the whole row in <Link>. The old nested-<button>-inside-
+          <a> markup was invalid HTML, and on iOS Safari the enlarged tap
+          regions around the 16-18px Bookmark/Send icons consumed the
+          right half of the row; those buttons call stopPropagation, which
+          killed the Link navigation — reading as "sheet closes but
+          nothing opens". This flat layout gives the Link its own tap
+          target and keeps the action buttons as independent siblings. */}
+      <div className="relative flex items-start gap-[12px] py-[12px] border-b border-black/10 last:border-b-0">
+        <Link
+          href={href}
+          aria-label={title}
+          className="absolute inset-0 z-0"
+        />
+
         {/* Polaroid */}
-        <div className="shrink-0 bg-white p-[6px] rounded-[2px] shadow-[0_3px_4px_rgba(0,0,0,0.22)]">
+        <div className="relative z-10 pointer-events-none shrink-0 bg-white p-[6px] rounded-[2px] shadow-[0_3px_4px_rgba(0,0,0,0.22)]">
           <div className="relative w-[64px] h-[68px] md:w-[72px] md:h-[76px] overflow-hidden bg-primary-blue/10">
             {cover ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -173,7 +193,7 @@ export default function PlacePanelStoryRow({ thread }: PlacePanelStoryRowProps) 
         </div>
 
         {/* Title + date + avatars */}
-        <div className="flex-1 min-w-0 flex flex-col gap-[4px] pt-[2px]">
+        <div className="relative z-10 pointer-events-none flex-1 min-w-0 flex flex-col gap-[4px] pt-[2px]">
           <p className="font-ivy font-normal text-[#232323] text-[15px] md:text-[16px] leading-[1.3] break-words">
             {title}
           </p>
@@ -203,8 +223,8 @@ export default function PlacePanelStoryRow({ thread }: PlacePanelStoryRowProps) 
           )}
         </div>
 
-        {/* Bookmark + Send on the right */}
-        <div className="shrink-0 flex items-center gap-[10px] pt-[20px] text-[#232323]">
+        {/* Bookmark + Send on the right — siblings of the Link overlay. */}
+        <div className="relative z-10 shrink-0 flex items-center gap-[10px] pt-[20px] text-[#232323]">
           <button
             type="button"
             onClick={handleBookmarkToggle}
@@ -224,7 +244,7 @@ export default function PlacePanelStoryRow({ thread }: PlacePanelStoryRowProps) 
             </button>
           )}
         </div>
-      </Link>
+      </div>
 
       {mounted &&
         shareMounted &&

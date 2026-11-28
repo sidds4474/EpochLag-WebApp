@@ -24,7 +24,12 @@ export type CircleGroupSummary = {
   name: string;
   groupPhotoUrl?: string | null;
   memberCount: number;
+  // BE sends `totalLags` on the groups list (matches the group-detail
+  // field name); `lagCount` is kept as a legacy alias for environments
+  // still returning the older key. GroupsPanel reads `lagCount` after
+  // the fetcher normalizes.
   lagCount: number;
+  totalLags?: number;
   members?: Array<{
     _id: string;
     firstName?: string;
@@ -42,7 +47,13 @@ export async function fetchCircles(): Promise<CirclesFeed> {
   const res = await api.get<Envelope<CirclesFeed>>("/api/circles");
   return {
     people: res.data?.people ?? [],
-    groups: res.data?.groups ?? [],
+    // Normalize the lag count: BE returns `totalLags` on the groups
+    // list but the FE panel reads `lagCount`. Alias one into the other
+    // so the subtext ("X people · Y Lags") always renders a number.
+    groups: (res.data?.groups ?? []).map((g) => ({
+      ...g,
+      lagCount: g.lagCount ?? g.totalLags ?? 0,
+    })),
   };
 }
 

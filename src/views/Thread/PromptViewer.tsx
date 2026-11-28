@@ -14,7 +14,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-hot-toast";
 import Avatar from "../../components/Avatar";
 import {
@@ -64,6 +64,22 @@ export default function PromptViewer({ data, isDockingCard = false }: Props) {
   const promptTitle = (prompt?.content || prompt?.title || "").trim();
   const promptCover = prompt?.imageUrl || null;
   const hasNote = Boolean(prompt?.note && prompt.note.trim());
+  const noteAuthorFirst = (promptAuthorName || "").split(" ")[0] || "Note";
+  // Read-note popover — matches ThreadViewer's pattern: toggle on click,
+  // dismiss on outside-click. The pill anchors the popover, so wrap the
+  // button in a positioned container tracked by this ref.
+  const [notePopoverOpen, setNotePopoverOpen] = useState(false);
+  const notePopoverRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!notePopoverOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (!notePopoverRef.current?.contains(e.target as Node)) {
+        setNotePopoverOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [notePopoverOpen]);
 
   const responders = useMemo(() => groupResponders(stories), [stories]);
   const unanswered = useMemo(
@@ -173,12 +189,26 @@ export default function PromptViewer({ data, isDockingCard = false }: Props) {
           </div>
         </div>
         {hasNote && !isDockingCard && (
-          <button
-            type="button"
-            className="shrink-0 inline-flex items-center gap-[6px] rounded-full border border-[#092E4A]/30 text-[#2C2C2C] px-[16px] py-[8px] font-montserrat text-[13px] md:text-[14px] hover:bg-black/[0.03] transition-colors"
-          >
-            Read note
-          </button>
+          <div className="relative shrink-0" ref={notePopoverRef}>
+            <button
+              type="button"
+              aria-expanded={notePopoverOpen}
+              onClick={() => setNotePopoverOpen((v) => !v)}
+              className="cursor-pointer inline-flex items-center gap-[6px] rounded-full border border-[#092E4A]/30 text-[#2C2C2C] px-[16px] py-[8px] font-montserrat text-[13px] md:text-[14px] hover:bg-black/[0.03] transition-colors"
+            >
+              Read note
+            </button>
+            {notePopoverOpen && (
+              <div className="absolute top-full right-0 mt-[10px] z-30 w-[280px] rounded-[16px] bg-white shadow-[0_8px_28px_rgba(0,0,0,0.12)] border border-black/[0.06] p-[14px]">
+                <div className="font-montserrat font-semibold text-[#2C2C2C] text-[14px] mb-[6px]">
+                  {noteAuthorFirst}&apos;s note
+                </div>
+                <div className="font-montserrat text-[#2C2C2C] text-[13px] leading-[18px] whitespace-pre-wrap">
+                  {prompt?.note}
+                </div>
+              </div>
+            )}
+          </div>
         )}
       </div>
 

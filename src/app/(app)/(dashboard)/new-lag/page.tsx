@@ -66,14 +66,20 @@ export default function NewLagPage() {
       dailySource={dailySource}
       dailyDate={dailyDate}
       onBack={() => {
-        if (dailySource) router.push("/my-days");
-        else if (draftId) router.push("/studio?tab=draft");
-        else if (promptId) router.push("/inspiration");
-        else if (albumId) router.push(`/albums/${albumId}`);
+        // router.replace (not push) so the composer entry is dropped from
+        // the back stack when the user explicitly leaves. Without this,
+        // Browser Back from the destination rewinds back into the
+        // composer, and the composer's own Back rewinds forward again —
+        // trapping the user in a loop between the composer and the
+        // destination (hit first on the Daily Lag flow).
+        if (dailySource) router.replace("/my-days");
+        else if (draftId) router.replace("/studio?tab=draft");
+        else if (promptId) router.replace("/inspiration");
+        else if (albumId) router.replace(`/albums/${albumId}`);
         // Plain Create (center "+" → /new-story → /new-lag with no params)
         // used to drop the user on "/" which is the marketing landing page.
         // Keep signed-in users inside the app by landing them on Home.
-        else router.push("/home");
+        else router.replace("/home");
       }}
     />
   );

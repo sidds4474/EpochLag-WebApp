@@ -32,32 +32,48 @@ export function HomeIcon(props: IconProps) {
   );
 }
 
+// "Your Circle" tab icon — a person silhouette with a heart badge on the
+// right shoulder. viewBox is 26x24 (not square); callers that pass width
+// and height will scale with preserveAspectRatio so the heart stays glued
+// to the shoulder. Heart stroke is hard-coded white: the badge isolation
+// reads cleanly against both the white BottomTabBar and the cream sidebar
+// highlight (`#EFEDE5`).
 export function CircleIcon(props: IconProps) {
   return (
     <svg
-      width={20}
+      width={22}
       height={20}
-      viewBox="0 0 20 20"
+      viewBox="0 0 26 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       {...props}
     >
       <path
-        d="M15.5 0C17.9853 0 20 2.01472 20 4.5C20 6.98528 17.9853 9 15.5 9H12.5C12.1513 9 11.9769 9 11.8338 8.96167C11.4456 8.85764 11.1424 8.5544 11.0383 8.16617C11 8.02311 11 7.84874 11 7.5V4.5C11 2.01472 13.0147 0 15.5 0Z"
+        d="M19.2788 19.2788V21.5641H0.996V19.2788C0.996 18.0665 1.4776 16.904 2.3347 16.0468C3.1919 15.1896 4.3545 14.7081 5.5667 14.7081H14.7081C15.9203 14.7081 17.0829 15.1896 17.94 16.0468C18.7972 16.904 19.2788 18.0665 19.2788 19.2788Z"
         fill="currentColor"
+        stroke="currentColor"
+        strokeWidth={1.992}
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
       <path
-        d="M7.5 11C7.84874 11 8.02311 11 8.16617 11.0383C8.5544 11.1424 8.85764 11.4456 8.96167 11.8338C9 11.9769 9 12.1513 9 12.5V15.5C9 17.9853 6.98528 20 4.5 20C2.01472 20 0 17.9853 0 15.5C0 13.0147 2.01472 11 4.5 11H7.5Z"
+        d="M10.1374 10.1374C12.6617 10.1374 14.7081 8.09102 14.7081 5.5667C14.7081 3.04237 12.6617 0.996004 10.1374 0.996004C7.61306 0.996004 5.5667 3.04237 5.5667 5.5667C5.5667 8.09102 7.61306 10.1374 10.1374 10.1374Z"
         fill="currentColor"
+        stroke="currentColor"
+        strokeWidth={1.992}
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      <path
-        d="M4.5 0C6.98528 0 9 2.01472 9 4.5V7.2C9 7.83006 9 8.14509 8.87738 8.38574C8.76952 8.59742 8.59742 8.76952 8.38574 8.87738C8.14509 9 7.83006 9 7.2 9H4.5C2.01472 9 0 6.98528 0 4.5C0 2.01472 2.01472 0 4.5 0Z"
-        fill="currentColor"
-      />
-      <path
-        d="M15.5 11C17.9853 11 20 13.0147 20 15.5C20 17.9853 17.9853 20 15.5 20C13.0147 20 11 17.9853 11 15.5V12.2857C11 12.1365 11 12.0618 11.0071 11.999C11.0658 11.4775 11.4775 11.0658 11.999 11.0071C12.0618 11 12.1365 11 12.2857 11H15.5Z"
-        fill="currentColor"
-      />
+      <g transform="translate(12.29 10.54)">
+        <path
+          d="M11.2885 2.49577C11.0118 2.21898 10.6833 1.99941 10.3218 1.8496C9.96023 1.6998 9.57272 1.62269 9.18137 1.62269C8.79003 1.62269 8.40251 1.6998 8.04097 1.8496C7.67943 1.99941 7.35095 2.21898 7.07429 2.49577L6.50012 3.06993L5.92596 2.49577C5.36712 1.93693 4.60918 1.62298 3.81887 1.62298C3.02856 1.62298 2.27062 1.93693 1.71179 2.49577C1.15296 3.0546 0.839 3.81254 0.839 4.60285C0.839 5.39316 1.15296 6.1511 1.71179 6.70993L2.28596 7.2841L6.50012 11.4983L10.7143 7.2841L11.2885 6.70993C11.5652 6.43327 11.7848 6.10479 11.9346 5.74325C12.0844 5.38171 12.1615 4.9942 12.1615 4.60285C12.1615 4.2115 12.0844 3.82399 11.9346 3.46245C11.7848 3.10091 11.5652 2.77243 11.2885 2.49577Z"
+          fill="currentColor"
+          stroke="#FFFFFF"
+          strokeWidth={1.7}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
     </svg>
   );
 }

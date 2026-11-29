@@ -20,6 +20,22 @@ const nextConfig = {
       },
     ];
   },
+  // Universal / App Link verification files. Apple is strict about
+  // Content-Type — the file at /.well-known/apple-app-site-association
+  // MUST be application/json or iOS refuses to claim the domain and
+  // taps fall back to the browser. Same for Android's assetlinks.json.
+  async headers() {
+    return [
+      {
+        source: "/.well-known/apple-app-site-association",
+        headers: [{ key: "Content-Type", value: "application/json" }],
+      },
+      {
+        source: "/.well-known/assetlinks.json",
+        headers: [{ key: "Content-Type", value: "application/json" }],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

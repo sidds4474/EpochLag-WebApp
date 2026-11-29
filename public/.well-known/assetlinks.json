@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.epoch.epochlag",
+      "sha256_cert_fingerprints": [
+        "2A:8D:2C:C7:EE:6C:A8:39:75:4C:AF:76:D3:00:A3:62:11:83:46:8F:12:47:8D:6C:79:E1:55:51:D5:52:C2:4D"
+      ]
+    }
+  }
+]

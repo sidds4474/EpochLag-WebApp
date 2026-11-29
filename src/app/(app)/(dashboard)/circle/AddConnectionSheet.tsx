@@ -22,10 +22,12 @@ import {
   sendFriendRequest,
 } from "../../../../lib/connections/api";
 import {
+  friendListContains,
   searchUsers,
   normalizeQuery,
   type PersonSearchResult,
 } from "../../../../lib/search/api";
+import { useAuth } from "../../../../lib/auth/AuthProvider";
 import { CloseIcon } from "../icons";
 
 type Props = {
@@ -33,10 +35,15 @@ type Props = {
   onClose: () => void;
 };
 
-// BE sometimes includes isFriend on the search result; track it inline.
-type DecoratedResult = PersonSearchResult & { isFriend?: boolean };
+// BE's /api/users/search doesn't ship an `isFriend` boolean. It does
+// ship each row's own `friends` array though, so we derive the connected
+// state by checking our own userId against that list (see
+// `friendListContains` in lib/search/api.ts).
+type DecoratedResult = PersonSearchResult;
 
 export default function AddConnectionSheet({ open, onClose }: Props) {
+  const { user } = useAuth();
+  const currentUserId = user?._id ?? "";
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<DecoratedResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -225,7 +232,7 @@ export default function AddConnectionSheet({ open, onClose }: Props) {
                 u.epochlagID ||
                 "Someone";
               const requested = requestedIds.has(u._id);
-              const connected = !!u.isFriend;
+              const connected = friendListContains(u.friends, currentUserId);
               const isPending = pendingUserId === u._id;
               return (
                 <li

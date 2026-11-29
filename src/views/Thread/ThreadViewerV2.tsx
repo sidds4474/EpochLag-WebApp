@@ -652,9 +652,17 @@ function InlineVideo({ src }: { src: string }) {
   const isHls = /\.m3u8(\?|$)/.test(src);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [broken, setBroken] = useState(false);
+  // "portrait" | "landscape" | null (unknown — assume 16:9 until
+  // loadedmetadata reports the real intrinsic size). Vertical videos
+  // (9:16-ish) get their own aspect class and letterbox cleanly; the
+  // frame caps at 70svh so a tall clip can't blow out the article.
+  const [orientation, setOrientation] = useState<
+    "portrait" | "landscape" | null
+  >(null);
 
   useEffect(() => {
     setBroken(false);
+    setOrientation(null);
     if (!isHls) return;
     const el = videoRef.current;
     if (!el || !src) return;
@@ -686,16 +694,34 @@ function InlineVideo({ src }: { src: string }) {
     };
   }, [src, isHls]);
 
+  const handleLoadedMetadata = () => {
+    const el = videoRef.current;
+    if (!el) return;
+    const w = el.videoWidth;
+    const h = el.videoHeight;
+    if (!w || !h) return;
+    setOrientation(h > w ? "portrait" : "landscape");
+  };
+
   if (broken) return null;
+  // Portrait: cap at 70svh so a 9:16 clip doesn't dominate the screen;
+  // use object-contain so nothing gets cropped. Landscape (and the
+  // pre-metadata default) stays on aspect-video. In both cases we use
+  // object-contain to prevent cropping — only the frame shape changes.
+  const frameClass =
+    orientation === "portrait"
+      ? "aspect-[9/16] max-h-[70svh] mx-auto"
+      : "aspect-video w-full";
   return (
-    <div className="rounded-[6px] overflow-hidden bg-black">
+    <div className="rounded-[6px] overflow-hidden bg-black flex items-center justify-center">
       <video
         ref={videoRef}
         src={isHls ? undefined : src}
         controls
         playsInline
         preload="metadata"
-        className="w-full aspect-video object-cover block"
+        onLoadedMetadata={handleLoadedMetadata}
+        className={`${frameClass} object-contain block`}
         onError={() => setBroken(true)}
       />
     </div>

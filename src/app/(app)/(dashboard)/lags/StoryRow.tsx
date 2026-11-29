@@ -23,6 +23,12 @@ type StoryRowProps = {
   isSelecting?: boolean;
   selected?: boolean;
   onToggleSelect?: (thread: LibraryThread) => void;
+  // Override for the tap destination. The default (`/thread/${_id}`)
+  // routes to PromptViewer; callers that have the extra signal to tell
+  // a story-only share from a real prompt (e.g. the Interactions tab)
+  // pass a deep link to the Lag view instead so taps don't stop at the
+  // intermediate prompt screen.
+  hrefOverride?: string;
 };
 
 function coverFor(thread: LibraryThread): string | null {
@@ -75,6 +81,7 @@ export default function StoryRow({
   isSelecting = false,
   selected = false,
   onToggleSelect,
+  hrefOverride,
 }: StoryRowProps) {
   const cover = coverFor(thread);
   const title = titleFor(thread);
@@ -169,7 +176,7 @@ export default function StoryRow({
   return (
     <>
       <Link
-        href={`/thread/${thread._id}`}
+        href={hrefOverride ?? `/thread/${thread._id}`}
         onClick={(e) => {
           if (isSelecting) {
             e.preventDefault();

@@ -5,10 +5,71 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LibraryThread } from "../../../../lib/library/api";
 import { fetchStudioCards } from "../../../../lib/studio/api";
+import { stripPromptText } from "../../../../lib/strip-prompt-text";
 import type { UserCard } from "../../../../types/home";
 import { ChevronLeftIcon } from "../icons";
 import StoryRow from "../lags/StoryRow";
 import StoryRowSkeleton from "../lags/StoryRowSkeleton";
+
+// Card routing — ported from mobile's InteractionCard.handleCardPress,
+// with the URL swapped to match what web BE will resolve:
+//
+//   story-only share            → `/thread/{storyThreadId}/story/{latestStoryId}`
+//   prompt + answered (hasThread) → `/thread/{storyThreadId}`
+//   prompt + unanswered          → `/thread/{userCardId}`
+//
+// The split for answered vs unanswered prompts is a web quirk: BE's
+// `/api/stories/thread/:id` 404s on user-card ids, so for answered
+// prompts we have to feed it the real `storyThread._id` to get the
+// `stories[]` populated (without which PromptViewer's responder rows —
+// and their "Read Story" CTA — never render). Unanswered prompts don't
+// have a storyThread yet, so they stay keyed by user-card id and
+// resolve via the `fetchUserCard` fallback chain in
+// thread/[threadId]/page.tsx. BE wraps `content` in `<p>`/`<prompt>`
+// markup, so `stripPromptText` is non-negotiable — without it, hollow
+// wrapper content false-positives as a real question.
+function hrefForCard(card: UserCard): string {
+  const storyThread = card.storyThread as
+    | {
+        _id?: string;
+        lastStory?: { _id?: string };
+        latestStory?: { _id?: string };
+        stories?: Array<{ _id?: string }>;
+      }
+    | null
+    | undefined;
+  const storyThreadId = storyThread?._id;
+  const hasThread = !!storyThreadId;
+
+  const voice = (card as unknown as { voice?: { url?: string | null } }).voice;
+  const hasPromptPayload =
+    !!stripPromptText(card.content) || !!voice?.url;
+
+  if (hasThread) {
+    if (!hasPromptPayload) {
+      // Story-only share — jump straight to the lag viewer. Fall back
+      // to `/thread/:threadId` when BE didn't ship a latestStory id;
+      // the story-only redirect in thread/[threadId]/page.tsx carries
+      // us the rest of the way.
+      const latestStoryId =
+        storyThread?.lastStory?._id ??
+        storyThread?.latestStory?._id ??
+        storyThread?.stories?.[0]?._id ??
+        null;
+      return latestStoryId
+        ? `/thread/${storyThreadId}/story/${latestStoryId}`
+        : `/thread/${storyThreadId}`;
+    }
+    // Answered prompt — route by thread id so fetchThread returns the
+    // full stories[] and responder rows (plus their Read Story CTA)
+    // render.
+    return `/thread/${storyThreadId}`;
+  }
+  // Unanswered prompt — keep the user-card id in the URL; thread fetch
+  // 404s and the viewer falls through to fetchUserCard to render the
+  // prompt-only hub.
+  return `/thread/${card._id}`;
+}
 
 type InteractionTab = "received" | "sent";
 
@@ -72,6 +133,14 @@ export default function InteractionsPage() {
   const [threadsByTab, setThreadsByTab] = useState<
     Record<InteractionTab, LibraryThread[]>
   >({ received: [], sent: [] });
+  // Thread id → resolved tap destination. The user-card adapter in
+  // `cardToThread` drops `storyThread` / `voice` (fields that aren't on
+  // the LibraryThread type), so we can't recompute the href at render
+  // time from the adapted thread alone. Build the map at fetch time
+  // while the original UserCard is still in hand.
+  const [hrefsByCardId, setHrefsByCardId] = useState<Record<string, string>>(
+    {},
+  );
   const [pageByTab, setPageByTab] = useState<Record<InteractionTab, number>>({
     received: 0,
     sent: 0,
@@ -98,6 +167,10 @@ export default function InteractionsPage() {
           PAGE_SIZE
         );
         const fresh = cards.map(cardToThread);
+        const freshHrefs = Object.fromEntries(
+          cards.map((c) => [c._id, hrefForCard(c)]),
+        );
+        setHrefsByCardId((prev) => ({ ...prev, ...freshHrefs }));
         setThreadsByTab((prev) => {
           const existing = prev[tab];
           const seen = new Set(existing.map((t) => t._id));
@@ -209,7 +282,11 @@ export default function InteractionsPage() {
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-[32px] xl:gap-x-[56px]">
               {threads.map((t) => (
-                <StoryRow key={t._id} thread={t} />
+                <StoryRow
+                  key={t._id}
+                  thread={t}
+                  hrefOverride={hrefsByCardId[t._id]}
+                />
               ))}
             </div>
           )}

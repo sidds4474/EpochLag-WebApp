@@ -2213,22 +2213,6 @@ export default function StoryComposer({
                   )}
                 </div>
               )}
-              {/* Caption layer — empty phase only. Anchored just under
-                  the ring's idle center (42% + half-ring) so the gap
-                  between ring bottom and caption stays tight. */}
-              <div
-                className="absolute inset-x-0 flex justify-center transition-opacity duration-[320ms]"
-                style={{
-                  top: "calc(32% + 160px)",
-                  opacity: hideCaption ? 0 : 1,
-                  pointerEvents: hideCaption ? "none" : "auto",
-                }}
-              >
-                <div className="font-montserrat text-[14px] text-[#848484]">
-                  {chrome.heroCaption}
-                </div>
-              </div>
-
               {/* Recording layer — waveform, status, timer, controls.
                   Anchored at the same vertical position as the empty-
                   phase ring so swapping between phases doesn't shift
@@ -2305,6 +2289,29 @@ export default function StoryComposer({
               </div>
             )}
 
+            {/* Caption — centered vertically between the ring's visible
+                bottom edge and the pill row's top edge, anchored to
+                the WHOLE left column (same reference as the ring and
+                pill row). Math:
+                  ring bottom  = 32% + 72px   (ring radius @ scale 0.72)
+                  pill row top = 100% - 256px (marginBottom 200 + ~56px pill)
+                  midpoint     = (132% - 184px) / 2 = 66% - 92px
+                `translateY(-50%)` centers the caption on that midpoint
+                so the gap above and the gap below read as equal
+                regardless of column height. */}
+            <div
+              className="absolute inset-x-0 flex justify-center pointer-events-none transition-opacity duration-[320ms] z-[1]"
+              style={{
+                top: "calc(66% - 92px)",
+                transform: "translateY(-50%)",
+                opacity: hideCaption ? 0 : 1,
+              }}
+            >
+              <div className="font-montserrat text-[14px] text-[#848484]">
+                {chrome.heroCaption}
+              </div>
+            </div>
+
             {/* The ring — absolutely positioned relative to the WHOLE
                 left column so it can morph between the center of the
                 stage area (empty) and the middle slot of the pill row
@@ -2322,8 +2329,12 @@ export default function StoryComposer({
               // so the layout swap at t=640ms doesn't visibly nudge it.
               activeTop="calc(100% - 72px)"
             />
+            {/* Daily-only escape — absolutely pinned to the column
+                bottom so it doesn't take flex space and shift the pill
+                row up by its own height (which threw the caption-vs-
+                pill-row midpoint off in Daily mode only). */}
             {chrome.showDailyEscape && !isActivePhase && (
-              <div className="mt-[14px] flex justify-center">
+              <div className="absolute inset-x-0 bottom-[8px] flex justify-center">
                 <button
                   type="button"
                   onClick={handleBack}

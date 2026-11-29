@@ -72,14 +72,31 @@ export default function FiltersPopover({
     if (open) setDraft(applied);
   }, [open, applied]);
 
-  // Click-outside + Esc to close.
+  // Click-outside + Esc to close. The header-right slot is rendered in two
+  // places (mobile LibraryHeading + desktop LibraryTabs) with `hidden` /
+  // `md:hidden` toggles, so BOTH FiltersPopover instances mount. Without
+  // the visibility guard, the hidden instance's listener treats every tap
+  // on the visible instance as "outside me" and fires onClose — making
+  // every chip tap close the popover before it applies.
+  //
+  // getClientRects() returns an empty list when any ancestor has
+  // display:none (position:fixed respects display:none on ancestors), so
+  // we skip listener attachment for the hidden copy.
   useEffect(() => {
     if (!open) return;
+    const panel = panelRef.current;
+    if (!panel || panel.getClientRects().length === 0) return;
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node | null;
       if (!t) return;
-      if (panelRef.current?.contains(t)) return;
+      if (panel.contains(t)) return;
       if (anchorRef.current?.contains(t)) return;
+      // Also ignore taps inside any other FiltersPopover panel (the hidden
+      // copy — its contains() check would say "outside" on a tap that
+      // belongs to the visible sibling copy).
+      const insideAnyPanel = (t as Element).nodeType === 1 &&
+        (t as Element).closest('[data-filters-panel="1"]');
+      if (insideAnyPanel) return;
       onClose();
     };
     const onKey = (e: KeyboardEvent) => {
@@ -125,6 +142,7 @@ export default function FiltersPopover({
         ref={panelRef}
         role="dialog"
         aria-label="Filters"
+        data-filters-panel="1"
         className="fixed left-[16px] right-[16px] bottom-[16px] md:absolute md:left-auto md:right-0 md:bottom-auto md:top-[calc(100%+8px)] md:w-[380px] z-50 bg-white rounded-[20px] shadow-[0_16px_48px_rgba(44,44,44,0.18)] border border-black/[0.06] overflow-hidden"
       >
         <div className="pt-[16px] px-[16px] pb-[4px] max-h-[70vh] md:max-h-none overflow-y-auto scrollbar-hide">

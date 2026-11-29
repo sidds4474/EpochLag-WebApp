@@ -781,13 +781,20 @@ function GalleryTile({
   onOpen: (lightboxIndex: number) => void;
 }) {
   // Pair consecutive image blocks into a 2-col grid; a lone trailing image
-  // renders single-column at full width of the article.
+  // renders single-column at full width of the article. For a run of N
+  // consecutive images, pairs form at every other image — [A,B] then
+  // [C,D] then [E] alone. The previous version just skipped on
+  // `prev.type === "image"`, which dropped every image past the first
+  // two of a longer run.
   const current = blocks[index];
-  const prev = blocks[index - 1];
   const next = blocks[index + 1];
   if (current?.type !== "image") return null;
-  // Skip the second image of a pair — the first renders both.
-  if (prev?.type === "image") return null;
+  // Walk backwards to find this image's 1-based position within its
+  // consecutive-image run. Even positions are the back half of the
+  // previous pair and were already rendered.
+  let runPos = 1;
+  for (let j = index - 1; j >= 0 && blocks[j]?.type === "image"; j--) runPos++;
+  if (runPos % 2 === 0) return null;
 
   const lightboxIdx = indexMap.get(index) ?? 0;
   const items: { url: string; lightboxIdx: number }[] = [

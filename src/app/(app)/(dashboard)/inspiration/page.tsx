@@ -269,7 +269,7 @@ export default function InspirationPage() {
               type="button"
               onClick={() => router.push("/home")}
               aria-label="Back to home"
-              className="cursor-pointer w-[28px] h-[28px] text-[#232323] flex items-center justify-center hover:opacity-70 transition-opacity"
+              className="cursor-pointer w-[36px] h-[36px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.08)] text-[#232323] flex items-center justify-center hover:bg-black/[0.03] transition-colors"
             >
               <ChevronLeftIcon width={16} height={16} />
             </button>

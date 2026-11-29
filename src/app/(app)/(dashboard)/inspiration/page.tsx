@@ -291,7 +291,7 @@ export default function InspirationPage() {
         <div className="relative flex-1 min-h-0 flex flex-col">
           {loading ? (
             <div className="flex-1 flex items-center justify-center">
-              <div className="w-full max-w-[780px] h-[280px] md:h-[320px] bg-[#E8E6DF] rounded-[16px] animate-pulse" />
+              <div className="w-full max-w-[780px] h-[300px] md:h-[325px] bg-[#E8E6DF] rounded-[16px] animate-pulse" />
             </div>
           ) : error ? (
             <div className="flex-1 flex items-center justify-center">
@@ -340,7 +340,7 @@ export default function InspirationPage() {
                           : "scale-[0.92] opacity-70"
                       }`}
                     >
-                      <div className="w-[280px] h-[300px] md:w-[260px] md:h-[280px]">
+                      <div className="w-[300px] h-[300px] md:w-[325px] md:h-[325px]">
                         <PromptTile card={card} />
                       </div>
                     </li>

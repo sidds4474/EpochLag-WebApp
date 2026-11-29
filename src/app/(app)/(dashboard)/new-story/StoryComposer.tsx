@@ -2674,6 +2674,7 @@ export default function StoryComposer({
                 recordingBlockId={recording?.blockId ?? null}
                 onUpdate={updateBlock}
                 onRemove={removeBlock}
+                onReorder={reorderBlocks}
               />
             </div>
 
@@ -2765,6 +2766,7 @@ export default function StoryComposer({
               recordingBlockId={recording?.blockId ?? null}
               onUpdate={updateBlock}
               onRemove={removeBlock}
+              onReorder={reorderBlocks}
             />
           </div>
         </div>
@@ -3873,37 +3875,61 @@ function ComposerBlocksList({
   recordingBlockId,
   onUpdate,
   onRemove,
+  onReorder,
 }: {
   blocks: EditorBlock[];
   recordingBlockId: string | null;
   onUpdate: (id: string, patch: Partial<EditorBlock>) => void;
   onRemove: (id: string) => void;
+  onReorder: (fromId: string, toId: string) => void;
 }) {
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+  const handleDragEnd = (e: DragEndEvent) => {
+    const { active, over } = e;
+    if (!over || active.id === over.id) return;
+    onReorder(String(active.id), String(over.id));
+  };
   return (
-    <div className="flex flex-col gap-[16px]">
-      {blocks.map((block) => {
-        // The transcript block we auto-insert in handleStopRecording
-        // uses an id prefix of "text-stt-" so we can mark it here
-        // without threading a separate flag through state.
-        const isTranscript =
-          block.type === "text" && block.id.startsWith("text-stt-");
-        return (
-          <div key={block.id}>
-            {isTranscript && (
-              <div className="font-montserrat text-[10px] font-semibold uppercase tracking-[0.1em] text-[#848484] mb-[6px] ml-[32px]">
-                Transcript
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={handleDragEnd}
+    >
+      <SortableContext
+        items={blocks.map((b) => b.id)}
+        strategy={verticalListSortingStrategy}
+      >
+        <div className="flex flex-col gap-[16px]">
+          {blocks.map((block) => {
+            // The transcript block we auto-insert in handleStopRecording
+            // uses an id prefix of "text-stt-" so we can mark it here
+            // without threading a separate flag through state.
+            const isTranscript =
+              block.type === "text" && block.id.startsWith("text-stt-");
+            return (
+              <div key={block.id}>
+                {isTranscript && (
+                  <div className="font-montserrat text-[10px] font-semibold uppercase tracking-[0.1em] text-[#848484] mb-[6px] ml-[32px]">
+                    Transcript
+                  </div>
+                )}
+                <ComposerBlockCard
+                  block={block}
+                  isRecordingThisBlock={block.id === recordingBlockId}
+                  onUpdate={onUpdate}
+                  onRemove={onRemove}
+                />
               </div>
-            )}
-            <ComposerBlockCard
-              block={block}
-              isRecordingThisBlock={block.id === recordingBlockId}
-              onUpdate={onUpdate}
-              onRemove={onRemove}
-            />
-          </div>
-        );
-      })}
-    </div>
+            );
+          })}
+        </div>
+      </SortableContext>
+    </DndContext>
   );
 }
 
@@ -3918,14 +3944,37 @@ function ComposerBlockCard({
   onUpdate: (id: string, patch: Partial<EditorBlock>) => void;
   onRemove: (id: string) => void;
 }) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: block.id });
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.6 : 1,
+    boxShadow: isDragging ? "0 12px 24px rgba(0,0,0,0.15)" : undefined,
+    zIndex: isDragging ? 10 : undefined,
+  };
   return (
-    <div className="flex items-start gap-[8px]">
-      <div
-        aria-hidden
-        className="shrink-0 pt-[20px] text-[#848484]/60 cursor-grab select-none"
+    <div
+      ref={setNodeRef}
+      style={style}
+      className="relative flex items-start gap-[8px]"
+    >
+      <button
+        type="button"
+        aria-label="Drag to reorder"
+        title="Drag to reorder"
+        {...listeners}
+        {...attributes}
+        className="shrink-0 mt-[16px] w-[20px] h-[24px] text-[#848484]/60 hover:text-[#2B2B2B] cursor-grab active:cursor-grabbing touch-none flex items-center justify-center"
       >
         <DragDotsIcon />
-      </div>
+      </button>
       <div className="flex-1 min-w-0 bg-white rounded-[14px] shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
         {block.type === "audio" ? (
           <AudioBlockBody block={block} recording={isRecordingThisBlock} />

@@ -44,6 +44,14 @@ type Props = {
   storyCreatedAt?: string;
   storyContent?: string;
   storyCoverUrl?: string | null;
+  /**
+   * "modal" (default) keeps the full-screen overlay + mobile sheet /
+   * desktop centered card chrome. "inline" drops all of that and
+   * renders just the list + composer in a plain block so a parent can
+   * place it below the article on desktop. The parent is responsible
+   * for keeping `open` true for inline so the fetch effect runs.
+   */
+  variant?: "modal" | "inline";
 };
 
 const PAGE_SIZE = 10;
@@ -61,6 +69,7 @@ export default function CommentsModal({
   storyCreatedAt,
   storyContent,
   storyCoverUrl,
+  variant = "modal",
 }: Props) {
   const [loading, setLoading] = useState(true);
   const [comments, setComments] = useState<StoryComment[]>([]);
@@ -383,7 +392,7 @@ export default function CommentsModal({
         }}
         placeholder="Comment"
         rows={1}
-        className="flex-1 min-w-0 bg-[#F1F1F1] rounded-full px-[16px] py-[10px] resize-none focus:outline-none font-montserrat text-primary-blue placeholder:text-black/30 text-[14px] leading-[20px] max-h-[100px]"
+        className="flex-1 min-w-0 bg-white border border-black/[0.08] rounded-full px-[16px] py-[10px] resize-none focus:outline-none font-montserrat text-primary-blue placeholder:text-black/30 text-[14px] leading-[20px] max-h-[100px]"
       />
       <button
         type="button"
@@ -395,6 +404,28 @@ export default function CommentsModal({
       </button>
     </div>
   );
+
+  // Inline variant — no overlay, no mobile sheet, no desktop modal
+  // chrome. Parent is responsible for layout and width. Used by the
+  // thread viewer on desktop to render comments below the article.
+  if (variant === "inline") {
+    return (
+      <div className="flex flex-col gap-[16px]">
+        <div ref={scrollRefDesktop} className="flex flex-col">
+          {commentList("desktop")}
+        </div>
+        <div>{composer}</div>
+        {likesPanelFor && (
+          <LikesPanel
+            comment={likesPanelFor}
+            currentUserId={currentUserId}
+            currentUserAvatar={currentUser?.profilePicture ?? null}
+            onClose={() => setLikesPanelFor(null)}
+          />
+        )}
+      </div>
+    );
+  }
 
   return (
     <>

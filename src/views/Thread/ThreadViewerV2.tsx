@@ -119,6 +119,9 @@ export default function ThreadViewerV2({
     >
   >({});
   const likePending = useRef<Record<string, boolean>>({});
+  // Anchor for the desktop inline comments panel — the footer comment
+  // button scrolls here instead of opening a modal on lg+.
+  const inlineCommentsRef = useRef<HTMLDivElement | null>(null);
 
   const override = storyId ? likeOverrides[storyId] : undefined;
   const isLiked =
@@ -496,7 +499,31 @@ export default function ThreadViewerV2({
           <div className="flex items-center gap-[16px]">
             <button
               type="button"
-              onClick={() => storyId && setCommentsOpen(true)}
+              onClick={() => {
+                if (!storyId) return;
+                // Toggle. On desktop that shows/hides the inline panel
+                // below the footer; on mobile it shows/hides the modal.
+                // We always drive it off the same `commentsOpen` flag so
+                // the two render paths stay in lockstep.
+                setCommentsOpen((v) => {
+                  const next = !v;
+                  if (
+                    next &&
+                    typeof window !== "undefined" &&
+                    window.matchMedia("(min-width: 1024px)").matches
+                  ) {
+                    // Give React a tick to paint the inline panel, then
+                    // scroll it into view.
+                    window.setTimeout(() => {
+                      inlineCommentsRef.current?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start",
+                      });
+                    }, 0);
+                  }
+                  return next;
+                });
+              }}
               className="flex items-center gap-[6px] text-[#2C2C2C] hover:text-primary-orange transition-colors"
               aria-label="Open comments"
             >
@@ -537,6 +564,28 @@ export default function ThreadViewerV2({
           </div>
         </div>
 
+        {/* Desktop-only inline comments. Toggled by the footer comment
+            button via `commentsOpen`. Mobile keeps using the modal
+            variant (also gated on `commentsOpen`). Mounting under this
+            toggle also means we're not firing the comments fetch until
+            the user actually asks for them. */}
+        {commentsOpen && storyId && (
+          <div
+            ref={inlineCommentsRef}
+            className="hidden lg:block mt-[28px] pt-[24px] border-t border-[#C9C9C9]/70"
+          >
+            <CommentsModal
+              variant="inline"
+              open
+              storyId={storyId}
+              currentUser={currentUser}
+              onClose={() => setCommentsOpen(false)}
+              onCommentAdded={() => setCommentCountDelta((d) => d + 1)}
+              onCommentDeleted={() => setCommentCountDelta((d) => d - 1)}
+              onTotalKnown={(t) => setCommentTotalOverride(t)}
+            />
+          </div>
+        )}
       </div>
 
       {/* ---------- Modals ---------- */}
@@ -566,8 +615,13 @@ export default function ThreadViewerV2({
         shareTarget={storyId ? { kind: "story", id: storyId } : undefined}
       />
 
-      <CommentsModal
-        open={commentsOpen}
+      {/* Modal variant is mobile/tablet only — desktop uses the inline
+          panel rendered above, under the article footer. `lg:hidden`
+          hides the full fixed overlay (modal is `position: fixed`, but
+          an ancestor with `display: none` suppresses it transitively). */}
+      <div className="lg:hidden">
+        <CommentsModal
+          open={commentsOpen}
         storyId={storyId || null}
         currentUser={currentUser}
         onClose={() => setCommentsOpen(false)}
@@ -587,7 +641,8 @@ export default function ThreadViewerV2({
         storyCreatedAt={story?.createdAt}
         storyContent={story?.content ?? undefined}
         storyCoverUrl={heroMediaUrl}
-      />
+        />
+      </div>
 
       <StoryLikesDrawer
         open={likesDrawerOpen}

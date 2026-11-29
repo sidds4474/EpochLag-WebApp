@@ -6,6 +6,7 @@ import {
   fetchInspirationFeed,
 } from "../../../../lib/home/api";
 import type { UserCard } from "../../../../types/home";
+import { MicIcon } from "../icons";
 
 // Inspiration section — wired to the shared /api/user-card/feed?inspoOnly=true
 // endpoint. Desktop renders one centered card with chevron paging through the
@@ -105,15 +106,6 @@ function ChevronRight() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="#2C2C2C" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className="w-[14px] h-[14px]" aria-hidden="true">
       <path d="M9 6l6 6-6 6" />
-    </svg>
-  );
-}
-
-function MicIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="w-[18px] h-[18px]" aria-hidden="true">
-      <rect x="8" y="2" width="4" height="10" rx="2" />
-      <path d="M5 9v1a5 5 0 0 0 10 0V9M10 15v3" />
     </svg>
   );
 }
@@ -385,7 +377,7 @@ export default function InspirationCard() {
               </p>
               <div className="mt-[22px] md:mt-[28px] flex items-center gap-[8px] sm:gap-[10px]">
                 <span className="inline-flex items-center gap-[8px] bg-primary-orange text-white rounded-full px-[18px] py-[8px] font-montserrat text-[14px] md:text-[15px]">
-                  <MicIcon />
+                  <MicIcon width={18} height={18} />
                   Answer it
                 </span>
                 <span className="inline-flex items-center gap-[8px] text-[#2C2C2C] rounded-full px-[18px] py-[8px] border border-[#092E4A]/80 font-montserrat text-[14px] md:text-[15px]">

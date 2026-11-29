@@ -544,23 +544,49 @@ export function EyeIcon(props: IconProps) {
   );
 }
 
+// Shared mic glyph — used across composer rings, Answer-it CTAs, and the
+// voice-record block. Pill body is filled with currentColor so the icon
+// reads correctly against both dark (ink on white) and light (white on
+// orange) backgrounds.
 export function MicIcon(props: IconProps) {
   return (
     <svg
       width={20}
       height={20}
-      viewBox="0 0 32 32"
+      viewBox="0 0 39 39"
       fill="none"
-      stroke="currentColor"
-      strokeWidth={1.97727}
       xmlns="http://www.w3.org/2000/svg"
       {...props}
     >
-      <path d="M9.22705 10.545C9.22705 6.90495 12.1779 3.9541 15.818 3.9541C19.458 3.9541 22.4089 6.90495 22.4089 10.545V14.4996C22.4089 18.1396 19.458 21.0905 15.818 21.0905C12.1779 21.0905 9.22705 18.1396 9.22705 14.4996V10.545Z" />
-      <path d="M17.1365 10.5459L22.4092 10.5459" strokeLinecap="round" />
-      <path d="M17.1365 14.5L22.4092 14.5" strokeLinecap="round" />
-      <path d="M26.3639 13.1816V14.4998C26.3639 20.3239 21.6425 25.0453 15.8184 25.0453C9.99431 25.0453 5.27295 20.3239 5.27295 14.4998V13.1816" strokeLinecap="round" />
-      <path d="M15.8184 25.0459V29.0004" strokeLinecap="round" />
+      <path
+        d="M19.5 1.62695C18.2071 1.62695 16.9671 2.14057 16.0529 3.05481C15.1386 3.96905 14.625 5.20902 14.625 6.50195V19.502C14.625 20.7949 15.1386 22.0349 16.0529 22.9491C16.9671 23.8633 18.2071 24.377 19.5 24.377C20.7929 24.377 22.0329 23.8633 22.9471 22.9491C23.8614 22.0349 24.375 20.7949 24.375 19.502V6.50195C24.375 5.20902 23.8614 3.96905 22.9471 3.05481C22.0329 2.14057 20.7929 1.62695 19.5 1.62695Z"
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth={2.29412}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M30.873 16.252V19.502C30.873 22.5188 29.6746 25.4121 27.5414 27.5453C25.4082 29.6785 22.5149 30.877 19.498 30.877C16.4812 30.877 13.5879 29.6785 11.4547 27.5453C9.32148 25.4121 8.12305 22.5188 8.12305 19.502V16.252"
+        stroke="currentColor"
+        strokeWidth={2.29412}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M19.5 30.877V37.377"
+        stroke="currentColor"
+        strokeWidth={2.29412}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12.998 37.373H25.998"
+        stroke="currentColor"
+        strokeWidth={2.29412}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -810,48 +836,9 @@ export function MusicNoteIcon(props: IconProps) {
   );
 }
 
-export function MicrophoneIcon(props: IconProps) {
-  return (
-    <svg
-      width={20}
-      height={20}
-      viewBox="0 0 32 32"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      {...props}
-    >
-      <path
-        d="M9.22729 10.545C9.22729 6.90495 12.1781 3.9541 15.8182 3.9541C19.4583 3.9541 22.4091 6.90495 22.4091 10.545V14.4996C22.4091 18.1396 19.4583 21.0905 15.8182 21.0905C12.1781 21.0905 9.22729 18.1396 9.22729 14.4996V10.545Z"
-        stroke="currentColor"
-        strokeWidth="1.97727"
-      />
-      <path
-        d="M17.1364 10.5459L22.4091 10.5459"
-        stroke="currentColor"
-        strokeWidth="1.97727"
-        strokeLinecap="round"
-      />
-      <path
-        d="M17.1364 14.5L22.4091 14.5"
-        stroke="currentColor"
-        strokeWidth="1.97727"
-        strokeLinecap="round"
-      />
-      <path
-        d="M26.3636 13.1816V14.4998C26.3636 20.3239 21.6423 25.0453 15.8182 25.0453C9.99407 25.0453 5.27271 20.3239 5.27271 14.4998V13.1816"
-        stroke="currentColor"
-        strokeWidth="1.97727"
-        strokeLinecap="round"
-      />
-      <path
-        d="M15.8182 25.0459V29.0004"
-        stroke="currentColor"
-        strokeWidth="1.97727"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
+// Alias for callers that imported the older name. Kept so nothing has
+// to update its import — both resolve to the single shared mic glyph.
+export const MicrophoneIcon = MicIcon;
 
 export function VideoCameraAddIcon(props: IconProps) {
   return (

@@ -17,7 +17,6 @@ import {
   type PublicLinkKind,
 } from "../../lib/share/publicLink";
 import type { GroupSummary, PersonSummary } from "../../types/home";
-import SuccessCelebration from "../SuccessCelebration";
 
 // One canonical Send-to sheet. Right drawer on desktop (>= md), bottom
 // sheet on mobile. Callers pass previewContent (a card/thumbnail) when the
@@ -67,12 +66,21 @@ type Props = {
   /** Resource to mint a public link for. Chips fall back to the store
    *  blurb when this is absent or the mint fails. */
   shareTarget?: ShareTarget;
+  /** Cover + title rendered as the polaroid card. Shown both on the
+   *  picker (above the search) AND on the success state, so the share
+   *  flow reads as one continuous scene — pick, send, celebrate — per
+   *  the Figma spec. When omitted the picker falls back to `previewContent`
+   *  (legacy callers) and the success state hides the card entirely. */
+  sentPreview?: {
+    imageUrl?: string | null;
+    title?: string | null;
+  };
 };
 
 const NOTE_MAX = 150;
 
 const SUCCESS_TITLE: Record<ShareContext, string> = {
-  story: "Story Sent",
+  story: "Lag Sent",
   prompt: "Prompt Sent",
   moment: "Moment Sent",
   album: "Album Sent",
@@ -147,6 +155,7 @@ export default function SendToDrawer({
   existingMembers,
   existingGroupIds,
   shareTarget,
+  sentPreview,
 }: Props) {
   const [users, setUsers] = useState<PersonSummary[] | null>(null);
   const [groups, setGroups] = useState<GroupSummary[] | null>(null);
@@ -398,7 +407,7 @@ export default function SendToDrawer({
         aria-modal="true"
         className={`fixed z-50 bg-white shadow-[-8px_0_32px_rgba(0,0,0,0.12)] flex flex-col transition-transform duration-300 ease-out
           left-0 right-0 bottom-0 rounded-t-[24px] max-h-[92vh]
-          md:left-auto md:right-0 md:top-0 md:bottom-0 md:rounded-t-none md:rounded-l-[24px] md:w-[430px] md:max-h-none md:h-full
+          md:left-auto md:right-0 md:top-0 md:bottom-0 md:rounded-t-none md:rounded-l-[24px] md:w-[560px] md:max-h-none md:h-full
           ${
             open
               ? "translate-y-0 md:translate-x-0"
@@ -456,15 +465,34 @@ export default function SendToDrawer({
           <SentState
             title={SUCCESS_TITLE[shareContext]}
             onDone={onClose}
+            preview={sentPreview}
           />
         ) : (
           <div className="flex-1 min-h-0 flex flex-col">
             <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide px-[20px] pt-[24px] pb-[8px]">
-              <h2 className="font-montserrat font-bold text-primary-blue text-[22px] md:text-[24px]">
+              {/* Figma spec: polaroid card renders above the "Send to"
+                  heading on mobile (centered heading under it) and above
+                  the search on desktop (heading pinned top-left). A
+                  single <PolaroidPreview> element serves both layouts
+                  via responsive wrappers. */}
+              {sentPreview && (sentPreview.imageUrl || sentPreview.title) && (
+                <div className="flex justify-center mb-[16px]">
+                  <PolaroidPreview
+                    imageUrl={sentPreview.imageUrl}
+                    title={sentPreview.title}
+                    size={160}
+                  />
+                </div>
+              )}
+
+              <h2 className="font-ivy text-[#2B2B2B] text-[24px] md:text-[28px] leading-tight text-center md:text-left">
                 Send to
               </h2>
 
-              {previewContent && (
+              {/* Legacy previewContent (prompt card / other custom
+                  thumbnails) still renders below the heading for
+                  callers that haven't migrated to `sentPreview`. */}
+              {!sentPreview && previewContent && (
                 <div className="mt-[16px]">{previewContent}</div>
               )}
 
@@ -634,26 +662,256 @@ export default function SendToDrawer({
   );
 }
 
-function SentState({ title, onDone }: { title: string; onDone: () => void }) {
+function PolaroidPreview({
+  imageUrl,
+  title,
+  size = 180,
+  nodeRef,
+  tilt = -2.5,
+}: {
+  imageUrl?: string | null;
+  title?: string | null;
+  size?: number;
+  nodeRef?: React.Ref<HTMLDivElement>;
+  tilt?: number;
+}) {
   return (
-    <div className="flex-1 flex flex-col items-center justify-center px-[24px] pb-[40px]">
-      <div className="w-full max-w-[360px] flex flex-col items-center">
-        <SuccessCelebration
-          title={title}
-          titleClassName="font-montserrat font-medium text-primary-blue text-[24px] leading-tight text-center"
-          titleMarginTop={16}
-          childrenClassName="w-full mt-[16px]"
+    <div
+      ref={nodeRef}
+      className="bg-white px-[12px] pt-[12px] pb-[12px] shadow-[0_6px_18px_rgba(0,0,0,0.08)]"
+      style={{ transform: `translateY(0) rotate(${tilt}deg)` }}
+    >
+      {imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={imageUrl}
+          alt=""
+          className="block object-cover"
+          style={{ width: size, height: size }}
+        />
+      ) : (
+        <div
+          className="bg-[#EDEDED]"
+          style={{ width: size, height: size }}
+          aria-hidden
+        />
+      )}
+      {title && (
+        <div
+          className="mt-[10px] font-montserrat font-normal text-[13px] text-[#2B2B2B] text-center truncate"
+          style={{ width: size }}
         >
-          <div className="flex justify-center">
-            <button
-              type="button"
-              onClick={onDone}
-              className="cursor-pointer bg-primary-orange text-white font-montserrat font-semibold text-[14px] rounded-full px-[48px] py-[12px] hover:brightness-95 transition-[filter]"
-            >
-              Done
-            </button>
-          </div>
-        </SuccessCelebration>
+          {title}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SentState({
+  title,
+  onDone,
+  preview,
+}: {
+  title: string;
+  onDone: () => void;
+  preview?: { imageUrl?: string | null; title?: string | null };
+}) {
+  // Figma spec: "Send to" header stays visible (rendered by the parent
+  // picker chrome), then a single centered polaroid showing the sent
+  // story's cover + title, followed by a line-check, Ivy-styled title,
+  // horizontal rule, and a full-width orange Done button. Motion mirrors
+  // the Lag Created celebration: polaroid tumbles in from above, then
+  // check/title/rule/button rise up behind it.
+  const hasImage = Boolean(preview?.imageUrl);
+  const headerRef = useRef<HTMLHeadingElement | null>(null);
+  const polaroidRef = useRef<HTMLDivElement | null>(null);
+  const ringRef = useRef<SVGCircleElement | null>(null);
+  const checkRef = useRef<SVGPathElement | null>(null);
+  const titleWrapRef = useRef<HTMLDivElement | null>(null);
+  const ruleRef = useRef<HTMLDivElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    const reduce =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) return;
+
+    const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+    const TRACE = "cubic-bezier(0.65, 0, 0.35, 1)";
+    const anims: Animation[] = [];
+    const play = (
+      el: Element | null,
+      kf: Keyframe[],
+      ms: number,
+      delay = 0,
+      opts: KeyframeAnimationOptions = {},
+    ) => {
+      if (!el) return;
+      anims.push(
+        el.animate(kf, {
+          duration: ms,
+          delay,
+          easing: EASE,
+          fill: "both",
+          ...opts,
+        }),
+      );
+    };
+
+    // "Send to" header: soft fade + slight slide so the screen comes alive
+    // the moment it mounts, rather than the heading popping as the polaroid
+    // falls in.
+    play(
+      headerRef.current,
+      [
+        { opacity: 0, transform: "translateY(-6px)" },
+        { opacity: 1, transform: "translateY(0)" },
+      ],
+      420,
+      40,
+    );
+    // Polaroid: tumble in from above, settle at the Figma resting tilt.
+    play(
+      polaroidRef.current,
+      [
+        {
+          transform: "translateY(-120px) rotate(-14deg)",
+          opacity: 0,
+        },
+        { opacity: 1, offset: 0.4 },
+        { transform: "translateY(0) rotate(-2.5deg)", opacity: 1 },
+      ],
+      820,
+      80,
+    );
+    // Check circle: scale/fade in, then trace the ring + path so it draws
+    // itself — same look as the Lag Created badge, scaled for this screen.
+    play(
+      ringRef.current,
+      [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }],
+      520,
+      620,
+      { easing: TRACE },
+    );
+    play(
+      checkRef.current,
+      [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }],
+      380,
+      980,
+      { easing: TRACE },
+    );
+    // Title: slide up from behind the rule.
+    play(
+      titleWrapRef.current?.querySelector("h3") ?? null,
+      [{ transform: "translateY(110%)" }, { transform: "translateY(0)" }],
+      640,
+      820,
+    );
+    // Rule: draw left-to-right.
+    if (ruleRef.current) {
+      ruleRef.current.style.transformOrigin = "left";
+      play(
+        ruleRef.current,
+        [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+        560,
+        1120,
+        { easing: TRACE },
+      );
+    }
+    // Button: fade up last.
+    play(
+      buttonRef.current,
+      [
+        { opacity: 0, transform: "translateY(10px)" },
+        { opacity: 1, transform: "translateY(0)" },
+      ],
+      420,
+      1280,
+    );
+
+    return () => {
+      anims.forEach((a) => a.cancel());
+    };
+  }, []);
+
+  return (
+    <div className="flex-1 flex flex-col px-[24px] pt-[72px] md:pt-[80px] pb-[32px]">
+      <h2
+        ref={headerRef}
+        className="font-ivy text-[#2B2B2B] text-[28px] leading-tight"
+        style={{ opacity: 0 }}
+      >
+        Send to
+      </h2>
+
+      {(hasImage || preview?.title) && (
+        <div className="mt-[24px] flex justify-center">
+          <PolaroidPreview
+            imageUrl={preview?.imageUrl}
+            title={preview?.title}
+            size={180}
+            nodeRef={polaroidRef}
+          />
+        </div>
+      )}
+
+      <div className="mt-[32px] flex flex-col items-center">
+        <svg
+          width={40}
+          height={40}
+          viewBox="0 0 48 48"
+          fill="none"
+          aria-hidden
+        >
+          <circle
+            ref={ringRef}
+            cx={24}
+            cy={24}
+            r={23}
+            stroke="#2B2B2B"
+            strokeWidth={1.6}
+            pathLength={1}
+            strokeDasharray={1}
+            strokeDashoffset={1}
+          />
+          <path
+            ref={checkRef}
+            d="M16 24.5 L21.5 30 L32 19.5"
+            stroke="#2B2B2B"
+            strokeWidth={1.8}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            pathLength={1}
+            strokeDasharray={1}
+            strokeDashoffset={1}
+          />
+        </svg>
+
+        <div
+          ref={titleWrapRef}
+          className="mt-[14px] overflow-hidden px-[2px] pb-[4px]"
+        >
+          <h3 className="font-ivy text-[#2B2B2B] text-[28px] md:text-[32px] leading-tight">
+            {title}!
+          </h3>
+        </div>
+
+        <div
+          ref={ruleRef}
+          className="mt-[14px] w-full max-w-[380px] h-px bg-[#D9D7D1]"
+        />
+
+        <button
+          ref={buttonRef}
+          type="button"
+          onClick={onDone}
+          className="mt-[18px] w-full max-w-[380px] cursor-pointer bg-primary-orange text-white font-montserrat font-semibold text-[15px] rounded-full py-[13px] hover:brightness-95 transition-[filter]"
+          style={{ opacity: 0 }}
+        >
+          Done
+        </button>
       </div>
     </div>
   );

@@ -421,7 +421,17 @@ export default function InspirationPage() {
         shareContext="prompt"
         showMessageInput
         shareTarget={shareCard ? { kind: "prompt", id: shareCard._id } : undefined}
-        previewContent={shareCard ? <PromptPreviewCard card={shareCard} /> : undefined}
+        sentPreview={
+          shareCard
+            ? {
+                imageUrl: shareCard.imageUrl ?? null,
+                title:
+                  shareCard.title?.trim() ||
+                  shareCard.content?.trim() ||
+                  null,
+              }
+            : undefined
+        }
       />
     </div>
   );

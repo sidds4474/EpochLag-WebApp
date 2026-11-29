@@ -802,6 +802,10 @@ export default function AskComposer({
         shareContext="prompt"
         showMessageInput
         shareTarget={promptId ? { kind: "prompt", id: promptId } : undefined}
+        sentPreview={{
+          imageUrl: cover.preview ?? cover.imageUrl ?? null,
+          title: question.trim() || null,
+        }}
       />
     </div>
   );

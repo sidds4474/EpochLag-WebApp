@@ -258,6 +258,7 @@ export default function PlacePanelStoryRow({ thread }: PlacePanelStoryRowProps) 
             previewContent={
               previewCard ? <PromptPreviewCard card={previewCard} /> : undefined
             }
+            sentPreview={{ imageUrl: cover, title }}
           />,
           document.body
         )}

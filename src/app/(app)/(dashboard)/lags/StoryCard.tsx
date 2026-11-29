@@ -287,6 +287,7 @@ export default function StoryCard({
           showMessageInput={false}
           shareTarget={{ kind: "story", id: thread._id }}
           previewContent={previewCard ? <PromptPreviewCard card={previewCard} /> : undefined}
+          sentPreview={{ imageUrl: cover, title }}
         />,
         document.body
       )}

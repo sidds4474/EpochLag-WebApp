@@ -588,6 +588,8 @@ export default function StoryComposer({
     storyId: string;
     threadId: string | null;
     taggedPeopleIds: string[];
+    title: string;
+    coverImageUrl: string | null;
   } | null>(null);
 
   // BE IDs are created lazily — we only spend the round-trips when the user
@@ -1264,7 +1266,13 @@ export default function StoryComposer({
           // least addressable in the thread view.
         }
       }
-      setCreatedStory({ storyId, threadId, taggedPeopleIds });
+      setCreatedStory({
+        storyId,
+        threadId,
+        taggedPeopleIds,
+        title,
+        coverImageUrl: cover.imageUrl ?? cover.preview ?? null,
+      });
     } catch (err) {
       const message =
         err instanceof ApiError
@@ -1923,6 +1931,8 @@ export default function StoryComposer({
       <StoryCreatedOverlay
         storyId={createdStory.storyId}
         preselectedUserIds={createdStory.taggedPeopleIds}
+        storyTitle={createdStory.title}
+        storyCoverUrl={createdStory.coverImageUrl}
         onDone={() => {
           // Replace, don't push — the composer route shouldn't sit on the
           // back stack after a successful publish. From the thread page,

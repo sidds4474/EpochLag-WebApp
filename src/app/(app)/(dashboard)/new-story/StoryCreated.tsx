@@ -17,12 +17,18 @@ type Props = {
    *        already told us who this story is for; we're not going to make
    *        you tap Send too."  */
   preselectedUserIds?: string[];
+  /** Story title + cover — rendered as the polaroid card on the Send-to
+   *  drawer's success state (Lag Sent screen). */
+  storyTitle?: string;
+  storyCoverUrl?: string | null;
 };
 
 export default function StoryCreatedOverlay({
   storyId,
   onDone,
   preselectedUserIds,
+  storyTitle,
+  storyCoverUrl,
 }: Props) {
   const [shareOpen, setShareOpen] = useState(false);
   // Single-shot latch. handleAutoShare re-enters onDone once the share
@@ -153,6 +159,7 @@ export default function StoryCreatedOverlay({
         showMessageInput={false}
         selectedUsers={preselected}
         shareTarget={{ kind: "story", id: storyId }}
+        sentPreview={{ imageUrl: storyCoverUrl, title: storyTitle }}
       />
     </div>
   );

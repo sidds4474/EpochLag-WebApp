@@ -533,8 +533,13 @@ export default function InspirationCard() {
         shareContext="prompt"
         showMessageInput
         shareTarget={shareCard ? { kind: "prompt", id: shareCard._id } : undefined}
-        previewContent={
-          shareCard ? <PromptPreviewCard card={shareCard} /> : undefined
+        sentPreview={
+          shareCard
+            ? {
+                imageUrl: shareCard.imageUrl ?? null,
+                title: titleOf(shareCard),
+              }
+            : undefined
         }
       />
     </section>

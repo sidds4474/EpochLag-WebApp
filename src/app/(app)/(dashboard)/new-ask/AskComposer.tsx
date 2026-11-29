@@ -29,6 +29,7 @@ import {
 } from "../icons";
 import Image from "next/image";
 import TooltipImg from "../../../../assets/images/Question-mark_tooltip/img1.jpg";
+import PromptViewer from "../../../../views/Thread/PromptViewer";
 
 // Cream + Lora composer for the Prompt-mode flow. Entry point is the
 // Lag/Prompt toggle on `/new-lag` — tapping Prompt navigates here. Keeps
@@ -86,6 +87,12 @@ export default function AskComposer({
   // Question-mark popover — mirrors the Lag composer's HelpTooltip
   // shape but with prompt-specific rows + example card.
   const [showHelp, setShowHelp] = useState(false);
+  // Desktop-only preview phase — tapping Preview swaps the composer
+  // body for a read-only PromptViewer render of the current draft so
+  // the user can see what the recipient will see. Mirrors the Lag
+  // composer's `phase === "preview"` pattern. Back button restores
+  // compose without losing any state.
+  const [showPreview, setShowPreview] = useState(false);
 
   // Voice question — tapping the ring opens the mic, records audio via
   // MediaRecorder, and eagerly uploads the blob to Cloudinary the moment
@@ -511,6 +518,82 @@ export default function AskComposer({
     }
   }
 
+  // Desktop preview phase — swap the compose body for a read-only
+  // PromptViewer render of the current draft. Mobile keeps using
+  // mobileAtPreview for cover picking; desktop gets its own preview
+  // phase entirely.
+  if (showPreview) {
+    const synthesized: import("../../../../types/home").ThreadResponse = {
+      thread: {
+        _id: "preview",
+        prompt: {
+          _id: "preview",
+          content: question,
+          title: null,
+          imageUrl: cover.preview,
+          isTitleAvailable: false,
+          note: null,
+          author: {
+            _id: user?._id ?? "preview-user",
+            firstName: user?.firstName ?? null,
+            lastName: user?.lastName ?? null,
+            profilePicture: user?.profilePicture ?? null,
+          },
+        },
+        participants: [],
+      },
+      stories: [],
+      isBookmarked: false,
+    };
+    return (
+      <div className="h-full min-h-0 flex flex-col bg-[#F3F1EC]">
+        <div className="shrink-0 px-[16px] md:px-[24px] lg:px-[40px] pt-[16px] pb-[14px] flex items-center justify-between gap-[12px]">
+          <div className="flex items-center gap-[16px] min-w-0">
+            <button
+              type="button"
+              onClick={() => setShowPreview(false)}
+              aria-label="Back"
+              className="cursor-pointer w-[36px] h-[36px] rounded-full bg-white lg:bg-transparent lg:border lg:border-[#2B2B2B]/15 text-[#2B2B2B] flex items-center justify-center hover:brightness-95 transition-[filter] shrink-0"
+            >
+              <ChevronLeftIcon width={16} height={16} />
+            </button>
+            <h1 className="hidden lg:block font-ivy text-[#2B2B2B] text-[32px] leading-none">
+              Preview
+            </h1>
+          </div>
+          <div className="flex items-center gap-[10px] lg:gap-[12px] shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowPreview(false)}
+              className="hidden lg:flex cursor-pointer items-center justify-center gap-[8px] border border-[#2B2B2B]/50 text-[#2B2B2B] rounded-full h-[40px] px-[22px] font-montserrat font-medium text-[14px] hover:bg-black/[0.03] transition-colors"
+            >
+              <PencilIcon width={16} height={16} />
+              <span>Edit</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenShare}
+              disabled={!canProceed || creating}
+              className="hidden lg:flex cursor-pointer items-center justify-center bg-primary-orange text-white rounded-full h-[40px] px-[26px] font-montserrat font-medium text-[14px] hover:brightness-95 transition-[filter] disabled:opacity-60"
+            >
+              {creating
+                ? "Sending…"
+                : voiceStatus === "pending"
+                  ? "Uploading voice…"
+                  : voiceStatus === "failed"
+                    ? "Re-record voice"
+                    : "Send Prompt"}
+            </button>
+          </div>
+        </div>
+        <div className="mx-[16px] md:mx-[24px] lg:mx-[40px] h-px bg-[#E5E3DD]" />
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          <PromptViewer data={synthesized} preview />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="h-full min-h-0 flex flex-col bg-[#F3F1EC]">
       {/* Header */}
@@ -595,6 +678,7 @@ export default function AskComposer({
           </div>
           <button
             type="button"
+            onClick={() => setShowPreview(true)}
             className="hidden lg:flex cursor-pointer items-center justify-center gap-[8px] border border-[#2B2B2B]/50 text-[#2B2B2B] rounded-full h-[40px] px-[22px] font-montserrat font-medium text-[14px] hover:bg-black/[0.03] transition-colors"
           >
             <EyeIcon width={16} height={16} />

@@ -46,6 +46,12 @@ type Props = {
   // current user is already in the responders list, they've answered —
   // the button is hidden. New prompts and other viewers still see it.
   currentUserId?: string | null;
+  // Read-only preview mode — used by the prompt composer to show the
+  // user exactly what the recipient will see. Hides the back arrow,
+  // the responders list, the unanswered-participants list, and the
+  // "Answer this question" CTA so nothing in the preview feels
+  // interactive.
+  preview?: boolean;
 };
 
 type Responder = {
@@ -59,6 +65,7 @@ export default function PromptViewer({
   data,
   isDockingCard = false,
   currentUserId = null,
+  preview = false,
 }: Props) {
   const router = useRouter();
   const { thread, stories } = data;
@@ -175,15 +182,18 @@ export default function PromptViewer({
 
   return (
     <div className="mx-auto max-w-[1100px] px-[16px] sm:px-[24px] md:px-[40px] pt-[16px] md:pt-[20px] pb-[48px] md:pb-[64px]">
-      {/* Back */}
-      <button
-        type="button"
-        onClick={() => router.back()}
-        aria-label="Back"
-        className="cursor-pointer w-[32px] h-[32px] rounded-full bg-white shadow-sm border border-black/5 flex items-center justify-center text-[#2C2C2C] hover:bg-black/[0.03] transition-colors"
-      >
-        <ChevronLeftIcon width={18} height={18} />
-      </button>
+      {/* Back — suppressed in preview mode; the composer owns its own
+          header + Back button for the phase swap. */}
+      {!preview && (
+        <button
+          type="button"
+          onClick={() => router.back()}
+          aria-label="Back"
+          className="cursor-pointer w-[32px] h-[32px] rounded-full bg-white shadow-sm border border-black/5 flex items-center justify-center text-[#2C2C2C] hover:bg-black/[0.03] transition-colors"
+        >
+          <ChevronLeftIcon width={18} height={18} />
+        </button>
+      )}
 
       {/* Author row — swaps to an "Epoch Lag" badge for docking templates
           since there's no human author. */}
@@ -248,7 +258,7 @@ export default function PromptViewer({
         {/* Responders column (hidden for docking templates — no one has
             answered an inspo card yet by definition). */}
         <div className="min-w-0">
-          {!isDockingCard && (
+          {!isDockingCard && !preview && (
             <>
               <ul>
                 {responders.map((r, i) => (
@@ -278,7 +288,7 @@ export default function PromptViewer({
             </>
           )}
 
-          {isDockingCard ? (
+          {preview ? null : isDockingCard ? (
             <div className="mt-[8px] flex flex-col items-stretch gap-[10px]">
               <button
                 type="button"

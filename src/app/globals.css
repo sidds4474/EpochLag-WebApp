@@ -218,6 +218,16 @@
   to   { transform: translateX(0); }
 }
 
+/* Compose phase entry — transform-only slide so the title / block
+ * list / metadata chips ease in without introducing an invisibility
+ * frame. Opacity is kept at 1 throughout: any element that already
+ * existed in the empty layout (header, right rail) would otherwise
+ * flash blank for one paint before the animation kicks in. */
+@keyframes composer-compose-in {
+  from { transform: translateY(6px); }
+  to   { transform: translateY(0); }
+}
+
 .gm-style img,
 .gm-style area,
 .gm-style div[tabindex] {

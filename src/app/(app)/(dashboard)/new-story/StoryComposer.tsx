@@ -405,6 +405,12 @@ export default function StoryComposer({
   );
   const chrome = useMemo(() => getComposerChrome(composerMode), [composerMode]);
   const [phase, setPhase] = useState<ComposerPhase>(chrome.initialPhase);
+  // Brief "ring descending" flag used when the user taps a pill (text /
+  // image / video / music) from the empty phase. The empty→compose layout
+  // swap would otherwise be instant; holding the empty layout mounted for
+  // the morph duration lets AnimatedRing animate down to the pill row
+  // first — matching the mobile prototype's one-gesture-feel transition.
+  const [ringDescending, setRingDescending] = useState(false);
   // Lag ↔ Prompt toggle, only meaningful in Create mode.
   const [composerSubmode, setComposerSubmode] = useState<"lag" | "prompt">("lag");
   // Live transcript — runs the Web Speech API in parallel with
@@ -1943,10 +1949,19 @@ export default function StoryComposer({
   // and we flip to recording: the ring morphs into the pill row (becoming
   // the pause control) and the center shows a waveform + timer + trash /
   // continue controls, while the other pills spread to flank the ring.
-  if (phase === "empty" || phase === "recording" || phase === "paused") {
+  if (
+    phase === "empty" ||
+    phase === "recording" ||
+    phase === "paused" ||
+    ringDescending
+  ) {
     const isPausedPhase =
       phase === "paused" || (recording?.paused ?? false);
     const isActivePhase = phase === "recording" || phase === "paused";
+    // During the ring-descent window the caption fades out together with
+    // the active flag so it doesn't float over the morph. Recording /
+    // status overlays still gate on isActivePhase only.
+    const hideCaption = isActivePhase || ringDescending;
     const amplitude =
       recording && recording.levels.length > 0
         ? Math.min(1, recording.levels[recording.levels.length - 1] ?? 0)
@@ -1999,18 +2014,25 @@ export default function StoryComposer({
       transcription.reset();
       setPhase("empty");
     };
-    const handleEmptyText = () => {
-      setPhase("compose");
-      handleEmptyStateAddText();
+    // Pill-tap handlers: start the ring descent FIRST so AnimatedRing can
+    // morph to the pill-row position + scale, then flip phase to "compose"
+    // once the morph completes. The modal / text-block mutations fire
+    // immediately so the data is ready when the compose layout mounts.
+    // 640ms matches COMPOSER_GEOMETRY.MORPH_MS and the prototype easing.
+    const descendThenCompose = (after: () => void) => {
+      setRingDescending(true);
+      after();
+      window.setTimeout(() => {
+        setPhase("compose");
+        setRingDescending(false);
+      }, 640);
     };
-    const handleEmptyImage = () => {
-      setPhase("compose");
-      setUploadModal("image");
-    };
-    const handleEmptyVideo = () => {
-      setPhase("compose");
-      setUploadModal("video");
-    };
+    const handleEmptyText = () =>
+      descendThenCompose(handleEmptyStateAddText);
+    const handleEmptyImage = () =>
+      descendThenCompose(() => setUploadModal("image"));
+    const handleEmptyVideo = () =>
+      descendThenCompose(() => setUploadModal("video"));
 
     return (
       <div className="h-full min-h-0 flex flex-col bg-[#F3F1EC]">
@@ -2198,8 +2220,8 @@ export default function StoryComposer({
                 className="absolute inset-x-0 flex justify-center transition-opacity duration-[320ms]"
                 style={{
                   top: "calc(32% + 160px)",
-                  opacity: isActivePhase ? 0 : 1,
-                  pointerEvents: isActivePhase ? "none" : "auto",
+                  opacity: hideCaption ? 0 : 1,
+                  pointerEvents: hideCaption ? "none" : "auto",
                 }}
               >
                 <div className="font-montserrat text-[14px] text-[#848484]">
@@ -2263,9 +2285,18 @@ export default function StoryComposer({
                 row to the viewport edge. Hidden in voice-only modes
                 (Inspiration) via `chrome.showPillRow`. */}
             {chrome.showPillRow && (
-              <div className="shrink-0 flex justify-center mb-[200px]">
+              <div
+                className="shrink-0 flex justify-center"
+                style={{
+                  marginBottom:
+                    isActivePhase || ringDescending ? 40 : 200,
+                  transition:
+                    "margin-bottom 640ms cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
+              >
                 <ComposerPillRow
-                  active={isActivePhase}
+                  active={isActivePhase || ringDescending}
+                  textActive={ringDescending}
                   onText={handleEmptyText}
                   onImage={handleEmptyImage}
                   onVideo={handleEmptyVideo}
@@ -2280,10 +2311,16 @@ export default function StoryComposer({
                 at the column's bottom (recording). */}
             <AnimatedRing
               phase={phase}
-              isRecording={isActivePhase && !isPausedPhase}
+              isRecording={isActivePhase && !isPausedPhase && !ringDescending}
               isPaused={isPausedPhase}
               amplitudeSource={() => amplitude}
               onTap={handleRingTap}
+              descending={ringDescending}
+              // 72px lands the ring's visual center on the pill row's
+              // center (mb-[40px] + half the ~64px pill row height),
+              // matching the compose layout's statically-centered ring
+              // so the layout swap at t=640ms doesn't visibly nudge it.
+              activeTop="calc(100% - 72px)"
             />
             {chrome.showDailyEscape && !isActivePhase && (
               <div className="mt-[14px] flex justify-center">
@@ -2412,7 +2449,8 @@ export default function StoryComposer({
           </div>
           <div className="shrink-0 flex justify-center mb-[40px]">
             <ComposerPillRow
-              active={isActivePhase}
+              active={isActivePhase || ringDescending}
+              textActive={ringDescending}
               onText={handleEmptyText}
               onImage={handleEmptyImage}
               onVideo={handleEmptyVideo}
@@ -2582,8 +2620,14 @@ export default function StoryComposer({
             {/* Scrollable blocks area — Figma-styled white cards. The
                 music pill sits above the block list so the selected
                 track travels with the story but stays visually distinct
-                from the ordered audio/text/image/video blocks below. */}
-            <div className="flex-1 min-h-0 overflow-y-auto mt-[18px] -mx-[8px] px-[8px]">
+                from the ordered audio/text/image/video blocks below.
+                The soft translateY-only animation on mount keeps the
+                first paint from feeling like a hard swap from the
+                empty layout. */}
+            <div
+              className="flex-1 min-h-0 overflow-y-auto mt-[18px] -mx-[8px] px-[8px]"
+              style={{ animation: "composer-compose-in 320ms ease-out" }}
+            >
               {music && (
                 <div className="mb-[16px]">
                   <MusicPill
@@ -2614,6 +2658,7 @@ export default function StoryComposer({
             <div className="shrink-0 relative flex justify-center mt-[16px] mb-[24px]">
               <ComposerPillRow
                 active
+                textActive={blocks.some((b) => b.type === "text")}
                 onText={handleAddTextBlock}
                 onImage={() => setUploadModal("image")}
                 onVideo={() => setUploadModal("video")}
@@ -4058,12 +4103,17 @@ function LandingTitleInput({
 // the pills spread outward to make room for the overlay ring to slot in.
 function ComposerPillRow({
   active,
+  textActive = false,
   onText,
   onImage,
   onVideo,
   onMusic,
 }: {
   active: boolean;
+  /** True when a text block is open in the compose body. Lights the T
+   *  icon with the muted sand background from the prototype
+   *  (`textIconBg: "#E8E5DF"` in Recording Flow v3). */
+  textActive?: boolean;
   onText: () => void;
   onImage: () => void;
   onVideo: () => void;
@@ -4091,7 +4141,7 @@ function ComposerPillRow({
           transition: "width 540ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       />
-      <PillIcon ariaLabel="Add text" onClick={onText}>
+      <PillIcon ariaLabel="Add text" onClick={onText} activeBg={textActive}>
         <span className="font-ivy text-[22px] leading-none">T</span>
       </PillIcon>
       <PillIcon ariaLabel="Add music" onClick={onMusic}>
@@ -4113,6 +4163,7 @@ function AnimatedRing({
   isPaused,
   amplitudeSource,
   onTap,
+  descending = false,
   activeTop = "calc(100% - 256px)",
 }: {
   phase: ComposerPhase;
@@ -4120,17 +4171,27 @@ function AnimatedRing({
   isPaused: boolean;
   amplitudeSource: () => number;
   onTap: () => void;
+  /** True during the brief window between a non-mic pill tap (text / image
+   *  / video / music) and the layout swap to compose. Keeps the ring in
+   *  its descended position + scale so the morph is visible before the
+   *  compose body mounts. The pause-overlay and mic-glyph logic still
+   *  read phase / isRecording, so the icon doesn't change during this
+   *  window. */
+  descending?: boolean;
   /** Y position (any CSS value) when the ring is slotted into the pill
    *  row. Callers set this per-breakpoint since mobile columns are
    *  shorter + pill rows sit closer to the viewport edge. */
   activeTop?: string;
 }) {
+  // Position + scale consider descending; icon/overlay logic doesn't.
+  const positionActive =
+    phase === "recording" || phase === "paused" || descending;
   const active = phase === "recording" || phase === "paused";
   // Positioned relative to the WHOLE left column (not just the stage).
   // Empty: anchored above the pill row, roughly 32% from the top so
   // there's visible caption space below.
-  const top = active ? activeTop : "32%";
-  const scale = active ? 0.42 : 0.72;
+  const top = positionActive ? activeTop : "32%";
+  const scale = positionActive ? 0.42 : 0.72;
   return (
     <div
       className="absolute left-1/2 z-[2] pointer-events-none"
@@ -4180,17 +4241,21 @@ function PillIcon({
   children,
   ariaLabel,
   onClick,
+  activeBg = false,
 }: {
   children: React.ReactNode;
   ariaLabel: string;
   onClick: () => void;
+  activeBg?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
-      className="w-[48px] h-[40px] rounded-full text-[#2B2B2B] flex items-center justify-center hover:bg-black/[0.04] transition-colors"
+      className={`w-[48px] h-[40px] rounded-full text-[#2B2B2B] flex items-center justify-center transition-colors ${
+        activeBg ? "bg-[#E8E5DF]" : "hover:bg-black/[0.04]"
+      }`}
     >
       {children}
     </button>

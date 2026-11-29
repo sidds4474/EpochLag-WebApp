@@ -2027,12 +2027,26 @@ export default function StoryComposer({
         setRingDescending(false);
       }, 640);
     };
-    const handleEmptyText = () =>
-      descendThenCompose(handleEmptyStateAddText);
+    // If the user is mid-recording and taps a media pill instead of the
+    // continue arrow, finalize the recording (same path as the arrow) so
+    // the audio block + transcript land in the story, then route to
+    // compose immediately — the ring is already slotted into the pill
+    // row so no 640ms descent window is needed.
+    const switchToMedia = (after: () => void) => {
+      if (isActivePhase) {
+        handleStopRecording();
+        after();
+      } else {
+        descendThenCompose(after);
+      }
+    };
+    const handleEmptyText = () => switchToMedia(handleEmptyStateAddText);
     const handleEmptyImage = () =>
-      descendThenCompose(() => setUploadModal("image"));
+      switchToMedia(() => setUploadModal("image"));
     const handleEmptyVideo = () =>
-      descendThenCompose(() => setUploadModal("video"));
+      switchToMedia(() => setUploadModal("video"));
+    const handleEmptyMusic = () =>
+      switchToMedia(() => setShowMusicPicker(true));
 
     return (
       <div className="h-full min-h-0 flex flex-col bg-[#F3F1EC]">
@@ -2284,7 +2298,7 @@ export default function StoryComposer({
                   onText={handleEmptyText}
                   onImage={handleEmptyImage}
                   onVideo={handleEmptyVideo}
-                  onMusic={() => setShowMusicPicker(true)}
+                  onMusic={handleEmptyMusic}
                 />
               </div>
             )}
@@ -2465,7 +2479,7 @@ export default function StoryComposer({
               onText={handleEmptyText}
               onImage={handleEmptyImage}
               onVideo={handleEmptyVideo}
-              onMusic={() => setShowMusicPicker(true)}
+              onMusic={handleEmptyMusic}
             />
           </div>
           <AnimatedRing

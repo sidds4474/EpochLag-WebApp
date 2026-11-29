@@ -6,12 +6,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeftIcon, PersonIcon, SearchIcon } from "../icons";
+import { ChevronLeftIcon, SearchIcon } from "../icons";
 import ConnectionsTab from "./ConnectionsTab";
 import RequestsTab, { type RequestsApi } from "./RequestsTab";
 import PendingTab from "./PendingTab";
 import ConnectionDetail, { type DetailMode } from "./ConnectionDetail";
-import AddConnectionSheet from "../circle/AddConnectionSheet";
 
 type Tab = "all" | "invites" | "pending";
 
@@ -19,7 +18,6 @@ export default function ConnectionsPage() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("all");
   const [query, setQuery] = useState("");
-  const [addOpen, setAddOpen] = useState(false);
   // Selected user per tab — isolated so moving between tabs doesn't collapse
   // the detail on tabs that don't have that user.
   const [selectedAll, setSelectedAll] = useState<string | null>(null);
@@ -119,14 +117,6 @@ export default function ConnectionsPage() {
               Connections
             </h1>
           </div>
-          <button
-            type="button"
-            onClick={() => setAddOpen(true)}
-            className="shrink-0 inline-flex items-center gap-[8px] rounded-full border border-[#092E4A]/25 text-[#2C2C2C] px-[14px] py-[8px] font-montserrat text-[12px] md:text-[13px] hover:bg-black/[0.03] transition-colors"
-          >
-            <PersonIcon width={16} height={16} />
-            Manage Connections
-          </button>
         </div>
 
         {/* Mobile search */}
@@ -231,10 +221,6 @@ export default function ConnectionsPage() {
         </div>
       </div>
 
-      <AddConnectionSheet
-        open={addOpen}
-        onClose={() => setAddOpen(false)}
-      />
     </div>
   );
 }

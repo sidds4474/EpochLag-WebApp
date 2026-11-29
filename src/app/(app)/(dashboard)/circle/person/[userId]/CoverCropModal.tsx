@@ -17,9 +17,18 @@ type Props = {
   file: File;
   onCancel: () => void;
   onConfirm: (cropped: Blob, filename: string) => void;
+  // Avatars reuse this modal with shape="circle" + a 1:1 aspect. react-easy-crop
+  // only changes the overlay mask; the exported blob is still a square JPEG,
+  // which is what BE's family-photo endpoint expects.
+  shape?: "rect" | "circle";
 };
 
-export default function CoverCropModal({ file, onCancel, onConfirm }: Props) {
+export default function CoverCropModal({
+  file,
+  onCancel,
+  onConfirm,
+  shape = "rect",
+}: Props) {
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
@@ -96,7 +105,8 @@ export default function CoverCropModal({ file, onCancel, onConfirm }: Props) {
             image={imageSrc}
             crop={crop}
             zoom={zoom}
-            aspect={COVER_ASPECT}
+            aspect={shape === "circle" ? 1 : COVER_ASPECT}
+            cropShape={shape === "circle" ? "round" : "rect"}
             onCropChange={setCrop}
             onZoomChange={setZoom}
             onCropComplete={onCropComplete}

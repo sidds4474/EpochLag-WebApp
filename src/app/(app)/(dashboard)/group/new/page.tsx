@@ -50,13 +50,15 @@ export default function CreateGroupPage() {
     setLoading(true);
     Promise.all([
       fetchFriends().catch(() => []),
-      fetchFamilyTree().catch(() => []),
+      fetchFamilyTree().catch(() => ({ people: [], graph: null })),
     ])
-      .then(([friendsList, treePeople]) => {
+      .then(([friendsList, tree]) => {
         if (cancelled) return;
         setFriends(friendsList as PersonSummary[]);
         // Ghosts = tree people that haven't linked an Epoch Lag account.
-        setGhosts(treePeople.filter((p) => !p.isLinked && !p.isMe));
+        setGhosts(
+          tree.people.filter((p) => !p.isLinked && !p.isMe),
+        );
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

@@ -162,74 +162,73 @@ export default function PlacePanelStoryRow({ thread }: PlacePanelStoryRowProps) 
 
   return (
     <>
-      {/* Row structure uses an absolute-positioned Link overlay instead of
-          wrapping the whole row in <Link>. The old nested-<button>-inside-
-          <a> markup was invalid HTML, and on iOS Safari the enlarged tap
-          regions around the 16-18px Bookmark/Send icons consumed the
-          right half of the row; those buttons call stopPropagation, which
-          killed the Link navigation — reading as "sheet closes but
-          nothing opens". This flat layout gives the Link its own tap
-          target and keeps the action buttons as independent siblings. */}
-      <div className="relative flex items-start gap-[12px] py-[12px] border-b border-black/10 last:border-b-0">
+      {/* Link wraps the content directly so iOS Safari's hit-test lands
+          ON the <a> element itself (no pointer-events-none layer in the
+          way). The action buttons live OUTSIDE the Link as absolutely
+          positioned siblings — nested <button> inside <a> was the
+          original invalid HTML, and the only way to avoid both that and
+          the PE-none hit-walk is to physically separate them. */}
+      <div className="relative">
         <Link
           href={href}
-          aria-label={title}
-          className="absolute inset-0 z-0"
-        />
-
-        {/* Polaroid */}
-        <div className="relative z-10 pointer-events-none shrink-0 bg-white p-[6px] rounded-[2px] shadow-[0_3px_4px_rgba(0,0,0,0.22)]">
-          <div className="relative w-[64px] h-[68px] md:w-[72px] md:h-[76px] overflow-hidden bg-primary-blue/10">
-            {cover ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={bustUrl(cover, undefined)}
-                alt=""
-                className="absolute inset-0 w-full h-full object-cover"
-                loading="lazy"
-              />
-            ) : null}
-          </div>
-        </div>
-
-        {/* Title + date + avatars */}
-        <div className="relative z-10 pointer-events-none flex-1 min-w-0 flex flex-col gap-[4px] pt-[2px]">
-          <p className="font-ivy font-normal text-[#232323] text-[15px] md:text-[16px] leading-[1.3] break-words">
-            {title}
-          </p>
-          {date && (
-            <p className="font-montserrat text-[#2c2c2c]/60 text-[12px] md:text-[13px]">
-              {date}
-            </p>
-          )}
-          {people.length > 0 && (
-            <div className="flex items-center mt-[4px]">
-              {people.map((p, i) => (
-                <div
-                  key={p._id ?? i}
-                  style={{ marginLeft: i === 0 ? 0 : -8 }}
-                  className="rounded-full border-[1.5px] border-white overflow-hidden shrink-0"
-                >
-                  <Avatar
-                    user={{
-                      firstName: p.firstName,
-                      profilePicture: p.profilePicture ?? null,
-                    }}
-                    size={20}
-                  />
-                </div>
-              ))}
+          className="flex items-start gap-[12px] py-[12px] border-b border-black/10 last:border-b-0 pr-[64px]"
+        >
+          {/* Polaroid */}
+          <div className="shrink-0 bg-white p-[6px] rounded-[2px] shadow-[0_3px_4px_rgba(0,0,0,0.22)]">
+            <div className="relative w-[64px] h-[68px] md:w-[72px] md:h-[76px] overflow-hidden bg-primary-blue/10">
+              {cover ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={bustUrl(cover, undefined)}
+                  alt=""
+                  className="absolute inset-0 w-full h-full object-cover"
+                  loading="lazy"
+                />
+              ) : null}
             </div>
-          )}
-        </div>
+          </div>
 
-        {/* Bookmark + Send on the right — siblings of the Link overlay. */}
-        <div className="relative z-10 shrink-0 flex items-center gap-[10px] pt-[20px] text-[#232323]">
+          {/* Title + date + avatars */}
+          <div className="flex-1 min-w-0 flex flex-col gap-[4px] pt-[2px]">
+            <p className="font-ivy font-normal text-[#232323] text-[15px] md:text-[16px] leading-[1.3] break-words">
+              {title}
+            </p>
+            {date && (
+              <p className="font-montserrat text-[#2c2c2c]/60 text-[12px] md:text-[13px]">
+                {date}
+              </p>
+            )}
+            {people.length > 0 && (
+              <div className="flex items-center mt-[4px]">
+                {people.map((p, i) => (
+                  <div
+                    key={p._id ?? i}
+                    style={{ marginLeft: i === 0 ? 0 : -8 }}
+                    className="rounded-full border-[1.5px] border-white overflow-hidden shrink-0"
+                  >
+                    <Avatar
+                      user={{
+                        firstName: p.firstName,
+                        profilePicture: p.profilePicture ?? null,
+                      }}
+                      size={20}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </Link>
+
+        {/* Bookmark + Send — absolute-positioned siblings OUTSIDE the
+            Link. `pr-[64px]` on the Link reserves room so the right-side
+            content never slides under them. */}
+        <div className="absolute right-0 top-[20px] flex items-center gap-[10px] text-[#232323]">
           <button
             type="button"
             onClick={handleBookmarkToggle}
             aria-label={bookmarked ? "Remove bookmark" : "Bookmark"}
-            className="cursor-pointer hover:opacity-70 transition-opacity"
+            className="cursor-pointer hover:opacity-70 transition-opacity p-[6px] -m-[6px]"
           >
             <BookmarkIcon width={16} height={18} filled={bookmarked} />
           </button>
@@ -238,7 +237,7 @@ export default function PlacePanelStoryRow({ thread }: PlacePanelStoryRowProps) 
               type="button"
               onClick={handleShare}
               aria-label="Share link"
-              className="cursor-pointer hover:opacity-70 transition-opacity"
+              className="cursor-pointer hover:opacity-70 transition-opacity p-[6px] -m-[6px]"
             >
               <SendIcon width={18} height={18} />
             </button>

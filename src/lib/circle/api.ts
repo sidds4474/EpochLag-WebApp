@@ -473,15 +473,50 @@ export function coverErrorMessage(code: string | undefined | null): string {
 
 // ---------------- Family Tree ----------------
 // Powered by /api/family-tree/*. Independently cached from /api/circles.
+//
+// BE contract: see docs "Family tree links" (26 Nov 2026) + "Family member
+// photo" (25 Nov 2026). Every person carries a generation, parentIds and
+// spouseIds; the response also includes a sibling `graph` block with the
+// viewer's own node (`me`) and hidden placeholder parents. The client
+// bucket rows by `generation` and draw edges from `parentIds` instead of
+// inferring structure from slug names.
+
+export type FamilyGender = "male" | "female" | "non_binary";
+
+export type FamilySide = "self" | "maternal" | "paternal" | "both" | "spouse" | null;
+
+export type FamilyGeneration = number; // 2 / 1 / 0 / -1 / -2 / …
 
 export type FamilyTreePerson = {
   _id: string;
   name: string;
+  // User-typed relationship word ("Nani", "Bhaiya"). Overrides
+  // relationshipLabel at render time when non-null.
   relationshipSlug?: string | null;
+  // BE-computed English label from the graph ("Mother", "Maternal Grandmother").
+  relationshipLabel?: string | null;
+  // Stable key for translation lookups ("parent", "grandparent", …).
+  relationshipKey?: string | null;
+  side?: FamilySide;
+  gender?: FamilyGender | null;
+  // Graph edges. Max 2 parents. Spouse arrays mirror on both people.
+  parentIds?: string[];
+  spouseIds?: string[];
+  // false → the person isn't connected to Me yet. Render under
+  // "Also in your family" until the user links them.
+  placed?: boolean;
+  generation?: FamilyGeneration | null;
+  // Photos. profilePicture is "what to show" (BE already picks the account
+  // picture over the uploaded one when the member has an EpochLag account).
+  // photoUrl is the raw uploaded image — used only in the edit screen so
+  // the user can see and clear what they uploaded.
   profilePicture?: string | null;
+  photoUrl?: string | null;
+  // State flags used for the ring + CTA visuals.
   isMe?: boolean;
   isOnApp?: boolean;
   isLinked?: boolean;
+  // Invite / contact details (ghost members only).
   phone?: string | null;
   countryCode?: string | null;
   email?: string | null;
@@ -493,13 +528,47 @@ export type FamilyTreePerson = {
   invitedAt?: string | null;
 };
 
+// Graph envelope on the tree response. `me` is NOT in the `data` array —
+// synthesize the node from it for rendering. `hidden` entries are invisible
+// structural placeholders (e.g. a parent BE inserted so siblings stay
+// connected while real parents haven't been added yet).
+export type FamilyGraph = {
+  meId: string;
+  me: FamilyTreePerson;
+  hidden: FamilyTreePerson[];
+};
+
+export type FamilyTreeResponse = {
+  people: FamilyTreePerson[];
+  graph: FamilyGraph | null;
+};
+
+export type FamilyEdgeType = "parent" | "child" | "spouse" | "sibling";
+
 export type FamilyPersonPayload = {
   name: string;
+  // User-typed label ("Nani"). Still accepted on the graph BE.
   relationshipSlug?: string;
+  // Graph fields — relativeTo + edgeType MUST be sent together.
+  relativeTo?: string;
+  edgeType?: FamilyEdgeType;
+  gender?: FamilyGender;
+  // publicId returned from POST /family-tree/photo/upload-params after the
+  // caller finishes the Cloudinary upload. Only our own-uploaded publicIds
+  // are accepted; BE 403s COVER_NOT_OWNED otherwise.
+  photoPublicId?: string | null;
+  // Contact info for an optional immediate invite.
   phone?: string | null;
   countryCode?: string;
   email?: string | null;
   linkedUserId?: string;
+};
+
+// PATCH-only fields that only make sense on an edit. `parentIds`, `spouseIds`
+// and `gender` replace the stored value in full — send [] to clear.
+export type FamilyPersonPatch = Partial<FamilyPersonPayload> & {
+  parentIds?: string[];
+  spouseIds?: string[];
 };
 
 export type FamilyInvitePayload = {
@@ -514,17 +583,28 @@ export type FamilyInviteResult = {
   inviteToken?: string;
 };
 
-export async function fetchFamilyTree(): Promise<FamilyTreePerson[]> {
-  const res = await api.get<Envelope<unknown>>("/api/family-tree");
+// Reshaped to return the whole response envelope: `data` holds the members
+// array + optional top-level fields (`total`, `graph`). BE ships `graph` as
+// a sibling of `data`, so we read it from the raw body rather than from
+// data[].
+export async function fetchFamilyTree(): Promise<FamilyTreeResponse> {
+  const res = await api.get<
+    Envelope<unknown> & { graph?: FamilyGraph | null }
+  >("/api/family-tree");
   const d = res.data as unknown;
-  if (Array.isArray(d)) return d as FamilyTreePerson[];
-  if (d && typeof d === "object") {
+  let people: FamilyTreePerson[] = [];
+  if (Array.isArray(d)) people = d as FamilyTreePerson[];
+  else if (d && typeof d === "object") {
     for (const key of ["people", "members", "items"]) {
       const maybe = (d as Record<string, unknown>)[key];
-      if (Array.isArray(maybe)) return maybe as FamilyTreePerson[];
+      if (Array.isArray(maybe)) {
+        people = maybe as FamilyTreePerson[];
+        break;
+      }
     }
   }
-  return [];
+  const graph = (res as { graph?: FamilyGraph | null }).graph ?? null;
+  return { people, graph };
 }
 
 let cachedRelationshipOptions: RelationshipOption[] | null = null;
@@ -568,13 +648,62 @@ export async function createFamilyPerson(
 
 export async function updateFamilyPerson(
   personId: string,
-  patch: Partial<FamilyPersonPayload>,
+  patch: FamilyPersonPatch,
 ): Promise<FamilyTreePerson> {
-  const res = await api.patch<Envelope<{ person: FamilyTreePerson }>>(
+  const res = await api.patch<Envelope<unknown>>(
     `/api/family-tree/people/${personId}`,
     patch,
   );
-  return res.data.person;
+  const d = res.data as unknown;
+  // Tolerate both shapes (wrapped `{person}` or flat), same as create.
+  if (d && typeof d === "object" && "person" in d) {
+    return (d as { person: FamilyTreePerson }).person;
+  }
+  return d as FamilyTreePerson;
+}
+
+// ---------- Family member photo upload ----------
+// Three-step flow identical to cover photos:
+//   1. POST /family-tree/photo/upload-params → { uploadUrl, cloudinaryParams, publicId }
+//   2. multipart POST to Cloudinary
+//   3. pass `photoPublicId` when creating/patching the member
+
+export type FamilyPhotoUploadParams = {
+  uploadUrl: string;
+  cloudinaryParams: Record<string, string>;
+  publicId: string;
+  expiresAt?: string;
+};
+
+export async function fetchFamilyPhotoUploadParams(input: {
+  fileName: string;
+  mimeType: string;
+  fileSize?: number;
+}): Promise<FamilyPhotoUploadParams> {
+  const res = await api.post<Envelope<FamilyPhotoUploadParams>>(
+    "/api/family-tree/photo/upload-params",
+    input,
+  );
+  return res.data;
+}
+
+// Uploads the cropped avatar straight to Cloudinary using the signed params
+// from fetchFamilyPhotoUploadParams. Returns the publicId the caller then
+// passes as `photoPublicId` to create/update. BE verifies the upload
+// against the signed publicId — mismatches surface as COVER_NOT_FOUND /
+// COVER_NOT_OWNED on the subsequent create/patch.
+export async function uploadFamilyPhoto(
+  blob: Blob,
+  params: FamilyPhotoUploadParams,
+): Promise<string> {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(params.cloudinaryParams)) {
+    fd.append(k, v);
+  }
+  fd.append("file", blob);
+  const res = await fetch(params.uploadUrl, { method: "POST", body: fd });
+  if (!res.ok) throw new Error("Upload failed");
+  return params.publicId;
 }
 
 export async function deleteFamilyPerson(personId: string): Promise<void> {

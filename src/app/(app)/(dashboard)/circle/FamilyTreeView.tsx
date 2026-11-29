@@ -20,6 +20,7 @@ import {
 } from "./familyTree";
 import {
   fetchFamilyTree,
+  type FamilyGraph,
   type FamilyTreePerson,
 } from "../../../../lib/circle/api";
 import AddMemberForm from "./AddMemberForm";
@@ -35,6 +36,7 @@ function indexOfSlug(list: FamilyTreePerson[], slug: string): number {
 
 type Props = {
   people: FamilyTreePerson[];
+  graph: FamilyGraph | null;
   currentUser: User | null;
 };
 
@@ -58,23 +60,39 @@ function useIsMobile(): boolean {
   return isMobile;
 }
 
-export default function FamilyTreeView({ people, currentUser }: Props) {
+export default function FamilyTreeView({ people, graph, currentUser }: Props) {
   const isMobile = useIsMobile();
   const [localPeople, setLocalPeople] = useState<FamilyTreePerson[]>(people);
+  const [localGraph, setLocalGraph] = useState<FamilyGraph | null>(graph);
   useEffect(() => {
     setLocalPeople(people);
   }, [people]);
+  useEffect(() => {
+    setLocalGraph(graph);
+  }, [graph]);
 
-  const me: FamilyTreePerson = {
-    _id: currentUser?._id || "me",
-    name: currentUser?.firstName || "Me",
-    relationshipSlug: null,
-    profilePicture: currentUser?.profilePicture ?? null,
-    isMe: true,
-    isOnApp: true,
-    isLinked: true,
-  };
-  const rows = buildTreeRows(localPeople, me);
+  // Synthesize Me from the graph when BE shipped one; otherwise fall back
+  // to the auth user shape so the legacy-render path still works.
+  const me: FamilyTreePerson = localGraph?.me
+    ? {
+        ...localGraph.me,
+        _id: localGraph.meId,
+        name: currentUser?.firstName || localGraph.me.name || "Me",
+        profilePicture: currentUser?.profilePicture ?? null,
+        isMe: true,
+        isOnApp: true,
+        isLinked: true,
+      }
+    : {
+        _id: currentUser?._id || "me",
+        name: currentUser?.firstName || "Me",
+        relationshipSlug: null,
+        profilePicture: currentUser?.profilePicture ?? null,
+        isMe: true,
+        isOnApp: true,
+        isLinked: true,
+      };
+  const rows = buildTreeRows(localPeople, me, localGraph);
 
   const [cardPerson, setCardPerson] = useState<FamilyTreePerson | null>(null);
   const [addForm, setAddForm] = useState<AddFormState>({
@@ -97,8 +115,9 @@ export default function FamilyTreeView({ people, currentUser }: Props) {
 
   async function refetchTree() {
     try {
-      const list = await fetchFamilyTree();
-      setLocalPeople(list);
+      const res = await fetchFamilyTree();
+      setLocalPeople(res.people);
+      setLocalGraph(res.graph);
     } catch {
       /* keep local copy */
     }

@@ -13,6 +13,7 @@ import {
   getCachedCircles,
   setCachedCircles,
   type CirclesFeed,
+  type FamilyGraph,
   type FamilyTreePerson,
 } from "../../../../lib/circle/api";
 import { useAuth } from "../../../../lib/auth/AuthProvider";
@@ -31,6 +32,7 @@ export default function CirclePage() {
   const [feed, setFeed] = useState<CirclesFeed | null>(initial.data);
   const [loading, setLoading] = useState(!initial.isFresh);
   const [tree, setTree] = useState<FamilyTreePerson[] | null>(null);
+  const [graph, setGraph] = useState<FamilyGraph | null>(null);
   const [treeLoading, setTreeLoading] = useState(false);
   const [addConnectionOpen, setAddConnectionOpen] = useState(false);
   // Separate ref guard so StrictMode's double-invoke doesn't start two
@@ -69,8 +71,14 @@ export default function CirclePage() {
     treeFetchStarted.current = true;
     setTreeLoading(true);
     fetchFamilyTree()
-      .then((list) => setTree(list))
-      .catch(() => setTree([]))
+      .then((res) => {
+        setTree(res.people);
+        setGraph(res.graph);
+      })
+      .catch(() => {
+        setTree([]);
+        setGraph(null);
+      })
       .finally(() => setTreeLoading(false));
   }, [tab]);
 
@@ -125,6 +133,7 @@ export default function CirclePage() {
             ) : (
               <FamilyTreeBody
                 people={tree}
+                graph={graph}
                 loading={treeLoading}
                 currentUser={user}
               />
@@ -180,10 +189,12 @@ function RelationshipBody({
 
 function FamilyTreeBody({
   people,
+  graph,
   loading,
   currentUser,
 }: {
   people: FamilyTreePerson[] | null;
+  graph: FamilyGraph | null;
   loading: boolean;
   currentUser: ReturnType<typeof useAuth>["user"];
 }) {
@@ -194,7 +205,13 @@ function FamilyTreeBody({
       </div>
     );
   }
-  return <FamilyTreeView people={people ?? []} currentUser={currentUser} />;
+  return (
+    <FamilyTreeView
+      people={people ?? []}
+      graph={graph}
+      currentUser={currentUser}
+    />
+  );
 }
 
 function TabButton({

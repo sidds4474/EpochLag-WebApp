@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   cityFor,
   countryCodeFor,
@@ -86,7 +87,13 @@ function PanelBody({
         </p>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide px-[12px] md:px-[16px] pb-[20px]">
+      <div
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-hide px-[12px] md:px-[16px] pb-[20px]"
+        style={{
+          WebkitOverflowScrolling: "touch",
+          touchAction: "pan-y",
+        }}
+      >
         {threads.length === 0 && !loading && (
           <p className="pt-[24px] font-montserrat text-[#2c2c2c]/60 text-[14px]">
             No stories at this place.
@@ -157,23 +164,74 @@ export function PlaceStoriesMobileSheet({
 
   const open = place !== null;
 
-  return (
+  // Portal to document.body so no ancestor in the dashboard tree can
+  // affect the sheet's positioning or pointer-events via an ancestor
+  // transform/filter/overflow. Without this, iOS Safari routed every
+  // touch inside the sheet to the Google Maps canvas behind — the aside
+  // was effectively invisible to the pointer stream because an ancestor
+  // had broken `position: fixed`'s viewport anchoring.
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setPortalTarget(document.body);
+  }, []);
+
+  // Lock body scroll while the sheet is open so iOS treats touches inside
+  // the sheet's `overflow-y-auto` list as sheet-scroll instead of page-
+  // scroll (page-scroll chaining was swallowing taps + preventing the
+  // list from scrolling at all on mobile).
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
+
+  if (!portalTarget) return null;
+
+  return createPortal(
     <div className="md:hidden">
+      {/* Backdrop covers only the 30vh ABOVE the sheet, not the sheet
+          itself. iOS Safari's compositor was keeping the aside's old hit
+          region (translate-y-full, offscreen) after the open transition
+          while painting the new position — so taps on the visible sheet
+          area were walking past the aside and landing on the backdrop
+          when backdrop was `fixed inset-0`. Physically separating the
+          two removes the hit-test ambiguity. */}
       <div
         onClick={onClose}
-        className={`fixed inset-0 z-30 bg-black/30 transition-opacity ${
+        className={`fixed top-0 left-0 right-0 z-30 bg-black/30 transition-opacity ${
           open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         }`}
+        style={{ bottom: "70vh" }}
         aria-hidden={!open}
       />
+      {/* Slide via `bottom` instead of `transform: translateY`. iOS
+          Safari's compositor was keeping the aside's pre-transform hit
+          region (translate-y-full → offscreen) after the open animation
+          completed, so every tap on the visible sheet walked past the
+          aside and landed on the Google Maps canvas behind — Maps then
+          fired `onMapClick` → handleClose. Positional animation keeps
+          hit-testing in sync with paint. */}
       <aside
         role="dialog"
         aria-label="Lags at place"
-        className={`fixed z-40 bg-[#F3F1EB] flex flex-col shadow-[0_-4px_20px_rgba(0,0,0,0.1)]
-          left-0 right-0 bottom-0 h-[70vh] rounded-t-[24px]
-          transition-transform duration-200
-          ${open ? "translate-y-0" : "translate-y-full"}
-        `}
+        // stopPropagation on click + touchstart keeps any ancestor or
+        // document-level listener (notably Google Maps' native touch
+        // handlers, which were pinching/zooming the map as the user
+        // swiped the sheet) from receiving gestures started on the sheet.
+        onClick={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
+        className="fixed left-0 right-0 z-40 bg-[#F3F1EB] flex flex-col shadow-[0_-4px_20px_rgba(0,0,0,0.1)] rounded-t-[24px] overflow-hidden overscroll-contain"
+        style={{
+          height: "70vh",
+          bottom: open ? 0 : "-70vh",
+          transition: "bottom 240ms ease-out",
+          pointerEvents: "auto",
+          touchAction: "pan-y",
+        }}
       >
         <div className="pt-[10px] pb-[6px] flex justify-center">
           <div className="w-[36px] h-[4px] rounded-full bg-black/[0.12]" />
@@ -186,6 +244,7 @@ export function PlaceStoriesMobileSheet({
           />
         )}
       </aside>
-    </div>
+    </div>,
+    portalTarget,
   );
 }

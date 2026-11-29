@@ -42,6 +42,10 @@ type Props = {
   // "Answer this question" CTA for a Send pill that materializes the card
   // on submit. See src/app/(app)/(dashboard)/thread/[threadId]/page.tsx.
   isDockingCard?: boolean;
+  // Used to decide whether to show the "Answer this question" CTA. If the
+  // current user is already in the responders list, they've answered —
+  // the button is hidden. New prompts and other viewers still see it.
+  currentUserId?: string | null;
 };
 
 type Responder = {
@@ -51,7 +55,11 @@ type Responder = {
   latest: Story | null;
 };
 
-export default function PromptViewer({ data, isDockingCard = false }: Props) {
+export default function PromptViewer({
+  data,
+  isDockingCard = false,
+  currentUserId = null,
+}: Props) {
   const router = useRouter();
   const { thread, stories } = data;
   const prompt = thread.prompt;
@@ -82,6 +90,15 @@ export default function PromptViewer({ data, isDockingCard = false }: Props) {
   }, [notePopoverOpen]);
 
   const responders = useMemo(() => groupResponders(stories), [stories]);
+  // Hide the "Answer this question" CTA once the current user is in the
+  // responders list — they've already posted to this thread and the
+  // button would just re-open the composer for a second answer.
+  const currentUserHasAnswered = useMemo(
+    () =>
+      !!currentUserId &&
+      responders.some((r) => r.author?._id === currentUserId),
+    [responders, currentUserId],
+  );
   const unanswered = useMemo(
     () =>
       unansweredParticipants(
@@ -261,36 +278,38 @@ export default function PromptViewer({ data, isDockingCard = false }: Props) {
             </>
           )}
 
-          <div className={isDockingCard ? "mt-[8px] flex flex-col items-stretch gap-[10px]" : "mt-[20px]"}>
-            {isDockingCard ? (
-              <>
-                <button
-                  type="button"
-                  onClick={handleAnswerDocking}
-                  className="cursor-pointer w-full h-[46px] rounded-full bg-primary-orange text-white font-montserrat font-semibold text-[15px] inline-flex items-center justify-center gap-[8px] hover:opacity-90 transition-opacity"
-                >
-                  <MicIcon width={16} height={16} />
-                  Answer it
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShareOpen(true)}
-                  className="cursor-pointer w-full h-[46px] rounded-full border-[1.5px] border-[#2c2c2c] text-[#232323] font-montserrat font-medium text-[15px] inline-flex items-center justify-center gap-[8px] hover:bg-black/[0.03] transition-colors"
-                >
-                  <SendIcon width={16} height={16} />
-                  Send it
-                </button>
-              </>
-            ) : (
-              <Link
-                href={answerHref}
-                className="w-full inline-flex items-center justify-center gap-[8px] bg-primary-orange text-white rounded-full px-[20px] py-[14px] font-montserrat text-[15px] md:text-[16px] hover:opacity-90 transition-opacity"
+          {isDockingCard ? (
+            <div className="mt-[8px] flex flex-col items-stretch gap-[10px]">
+              <button
+                type="button"
+                onClick={handleAnswerDocking}
+                className="cursor-pointer w-full h-[46px] rounded-full bg-primary-orange text-white font-montserrat font-semibold text-[15px] inline-flex items-center justify-center gap-[8px] hover:opacity-90 transition-opacity"
               >
-                <span className="text-[18px] leading-none">+</span>
-                Answer this question
-              </Link>
-            )}
-          </div>
+                <MicIcon width={16} height={16} />
+                Answer it
+              </button>
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                className="cursor-pointer w-full h-[46px] rounded-full border-[1.5px] border-[#2c2c2c] text-[#232323] font-montserrat font-medium text-[15px] inline-flex items-center justify-center gap-[8px] hover:bg-black/[0.03] transition-colors"
+              >
+                <SendIcon width={16} height={16} />
+                Send it
+              </button>
+            </div>
+          ) : (
+            !currentUserHasAnswered && (
+              <div className="mt-[20px]">
+                <Link
+                  href={answerHref}
+                  className="w-full inline-flex items-center justify-center gap-[8px] bg-primary-orange text-white rounded-full px-[20px] py-[14px] font-montserrat text-[15px] md:text-[16px] hover:opacity-90 transition-opacity"
+                >
+                  <span className="text-[18px] leading-none">+</span>
+                  Answer this question
+                </Link>
+              </div>
+            )
+          )}
         </div>
       </div>
 

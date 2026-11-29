@@ -12,6 +12,7 @@ import { fetchDockingCard, fetchUserCard } from "../../../../../lib/home/api";
 import { ApiError } from "../../../../../lib/api/client";
 import type { ThreadResponse, UserCard } from "../../../../../types/home";
 import PromptViewer from "../../../../../views/Thread/PromptViewer";
+import { useAuth } from "../../../../../lib/auth/AuthProvider";
 import { threadHasRealPrompt } from "../../../../../views/Thread/threadPrompt";
 
 type State =
@@ -85,6 +86,7 @@ export default function PromptViewerPage() {
   // this hint the fetchThread call would succeed with a synthetic empty
   // thread and we'd render the "Someone sent the prompt" chrome.
   const fromDocking = searchParams?.get("from") === "docking";
+  const { user } = useAuth();
 
   const [state, setState] = useState<State>({ kind: "loading" });
 
@@ -233,6 +235,7 @@ export default function PromptViewerPage() {
           <PromptViewer
             data={state.data}
             isDockingCard={state.isDockingCard}
+            currentUserId={user?._id ?? null}
           />
         )}
       </div>

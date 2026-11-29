@@ -16,7 +16,19 @@ import ChooseCoverModal, { type CoverPick } from "../new-story/ChooseCoverModal"
 import { RecordingCircles } from "../../../../components/replies/RecordingCircles";
 import { uploadPromptVoiceWithRetry } from "../../../../lib/create/promptVoice";
 import { useAuth } from "../../../../lib/auth/AuthProvider";
-import { ChevronLeftIcon, EyeIcon, HelpIcon, PencilIcon } from "../icons";
+import {
+  ChevronLeftIcon,
+  CloseIcon,
+  EyeIcon,
+  HelpIcon,
+  ImageIcon,
+  MicIcon,
+  PencilIcon,
+  PersonIcon,
+  PlayIcon,
+} from "../icons";
+import Image from "next/image";
+import TooltipImg from "../../../../assets/images/Question-mark_tooltip/img1.jpg";
 
 // Cream + Lora composer for the Prompt-mode flow. Entry point is the
 // Lag/Prompt toggle on `/new-lag` — tapping Prompt navigates here. Keeps
@@ -71,6 +83,9 @@ export default function AskComposer({
   // Mobile-only second step — Next from compose routes here so the
   // user can pick a cover (desktop keeps the picker in the right rail).
   const [mobileAtPreview, setMobileAtPreview] = useState(false);
+  // Question-mark popover — mirrors the Lag composer's HelpTooltip
+  // shape but with prompt-specific rows + example card.
+  const [showHelp, setShowHelp] = useState(false);
 
   // Voice question — tapping the ring opens the mic, records audio via
   // MediaRecorder, and eagerly uploads the blob to Cloudinary the moment
@@ -563,13 +578,21 @@ export default function AskComposer({
         )}
 
         <div className="flex items-center gap-[10px] lg:gap-[12px] shrink-0">
-          <button
-            type="button"
-            aria-label="Help"
-            className="hidden lg:inline-flex cursor-pointer w-[32px] h-[32px] rounded-full text-[#2B2B2B] items-center justify-center hover:bg-black/[0.04] transition-colors"
-          >
-            <HelpIcon width={20} height={20} />
-          </button>
+          <div className="hidden lg:block relative">
+            <button
+              type="button"
+              aria-label="Help"
+              onClick={() => setShowHelp((v) => !v)}
+              className={`cursor-pointer w-[32px] h-[32px] rounded-full flex items-center justify-center transition-colors ${
+                showHelp ? "bg-[#2B2B2B] text-white" : "text-[#2B2B2B] hover:bg-black/[0.04]"
+              }`}
+            >
+              <HelpIcon width={20} height={20} />
+            </button>
+            {showHelp && (
+              <PromptHelpTooltip onClose={() => setShowHelp(false)} />
+            )}
+          </div>
           <button
             type="button"
             className="hidden lg:flex cursor-pointer items-center justify-center gap-[8px] border border-[#2B2B2B]/50 text-[#2B2B2B] rounded-full h-[40px] px-[22px] font-montserrat font-medium text-[14px] hover:bg-black/[0.03] transition-colors"
@@ -1264,5 +1287,152 @@ function LockIcon() {
     <svg width={14} height={14} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
       <path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9z" />
     </svg>
+  );
+}
+
+// Prompt-specific help popover. Same chrome as the Lag composer's
+// HelpTooltip (380px rounded white card, triangle pointing at the ?
+// button, × close, outside-click / Escape dismiss), only the four
+// feature rows + tip + example card are swapped for the prompt flow.
+function PromptHelpTooltip({ onClose }: { onClose: () => void }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!ref.current || !target) return;
+      if (ref.current.contains(target)) return;
+      // Clicking the ? button toggles via its own handler.
+      if (target.closest("[aria-label='Help']")) return;
+      onClose();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      ref={ref}
+      className="absolute top-[calc(100%+12px)] right-0 z-50 w-[380px] bg-white rounded-[20px] shadow-[0_10px_40px_rgba(0,0,0,0.18)] p-[20px]"
+    >
+      <span
+        className="absolute -top-[8px] right-[8px] w-[16px] h-[16px] bg-white rotate-45 rounded-[2px]"
+        aria-hidden
+      />
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close"
+        className="cursor-pointer absolute top-[12px] right-[12px] w-[24px] h-[24px] rounded-full text-primary-blue/60 hover:bg-black/[0.06] flex items-center justify-center transition-colors"
+      >
+        <CloseIcon width={12} height={12} />
+      </button>
+
+      <div className="pt-[4px]">
+        <PromptHelpRow
+          icon={
+            <span className="font-montserrat font-semibold text-primary-blue text-[20px] leading-none">
+              Aa
+            </span>
+          }
+          label="Write your prompt"
+        />
+        <div className="h-px bg-black/[0.06]" />
+        <PromptHelpRow
+          icon={<MicIcon width={22} height={22} />}
+          label="Record your prompt as a voice note"
+        />
+        <div className="h-px bg-black/[0.06]" />
+        <PromptHelpRow
+          icon={<ImageIcon width={22} height={22} />}
+          label="Add an image to give your prompt visual context"
+        />
+        <div className="h-px bg-black/[0.06]" />
+        <PromptHelpRow
+          icon={<PersonIcon width={22} height={22} />}
+          label="Tag people or add date / location (optional)"
+        />
+
+        <p className="mt-[16px] font-montserrat text-primary-blue text-[14px] leading-[20px]">
+          <span className="font-bold">Tip:</span> Prompts are questions you
+          send; your friends answer them in their own Lags.
+        </p>
+
+        {/* Example card — "From Grandma" prompt with a sample cover
+            and a mock audio pill. Static illustration so there's
+            nothing to play. */}
+        <div className="mt-[14px] bg-[#f2f2f2] rounded-[16px] p-[14px] flex flex-col gap-[10px]">
+          <p className="font-montserrat text-primary-blue/60 text-[12px] leading-[16px]">
+            From <span className="font-semibold text-primary-blue">Grandma</span>
+          </p>
+          <div className="flex items-start gap-[12px]">
+            <p className="flex-1 min-w-0 font-ivy font-normal text-primary-blue text-[14px] leading-[19px]">
+              What&apos;s your favourite childhood memory?
+            </p>
+            <div className="shrink-0 relative w-[80px] h-[56px] rounded-[10px] overflow-hidden">
+              <Image
+                src={TooltipImg}
+                alt=""
+                fill
+                sizes="80px"
+                className="object-cover"
+              />
+            </div>
+          </div>
+          <div className="bg-white rounded-full pl-[8px] pr-[12px] py-[6px] flex items-center gap-[8px]">
+            <span className="w-[26px] h-[26px] rounded-full bg-[#ededed] text-primary-blue flex items-center justify-center shrink-0">
+              <PlayIcon width={10} height={10} />
+            </span>
+            <PromptMiniWave />
+            <span className="font-montserrat font-semibold text-primary-blue text-[11px] tabular-nums shrink-0">
+              0:08
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PromptHelpRow({
+  icon,
+  label,
+}: {
+  icon: React.ReactNode;
+  label: string;
+}) {
+  return (
+    <div className="flex items-center gap-[14px] py-[10px] text-primary-blue">
+      <span className="shrink-0 w-[26px] flex items-center justify-center">
+        {icon}
+      </span>
+      <span className="font-montserrat font-medium text-[14px] leading-[18px]">
+        {label}
+      </span>
+    </div>
+  );
+}
+
+function PromptMiniWave() {
+  // Fixed decorative pattern matching the Lag tooltip's MiniWaveform.
+  const bars = Array.from({ length: 36 }, (_, i) =>
+    0.35 + 0.5 * Math.abs(Math.sin(i * 0.9 + i * 0.15)),
+  );
+  return (
+    <div className="flex-1 min-w-0 h-[18px] flex items-center gap-[2px] overflow-hidden">
+      {bars.map((lvl, i) => (
+        <span
+          key={i}
+          className="shrink-0 w-[2px] rounded-full bg-primary-blue/70"
+          style={{ height: `${Math.max(3, lvl * 18)}px` }}
+        />
+      ))}
+    </div>
   );
 }

@@ -2,9 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   fetchInspirationFeed,
+  seedUserCard,
 } from "../../../../lib/home/api";
+import { createUserCard, shareUserCard } from "../../../../lib/create/api";
+import { ApiError } from "../../../../lib/api/client";
+import SendToDrawer from "../../../../components/share/SendToDrawer";
+import PromptPreviewCard from "../../../../components/share/PromptPreviewCard";
 import type { UserCard } from "../../../../types/home";
 import { MicIcon } from "../icons";
 
@@ -228,9 +234,59 @@ function MobileCard({ c, index }: { c: UserCard; index: number }) {
 }
 
 export default function InspirationCard() {
+  const router = useRouter();
   const [cards, setCards] = useState<UserCard[] | null>(cachedCards);
   const [loading, setLoading] = useState(cachedCards === null);
   const [idx, setIdx] = useState(0);
+  // Local share drawer — opened directly from the Home "Send it" chip so
+  // users don't have to round-trip through /inspiration and tap a second
+  // button. Matches the inspiration page's own wiring (mint-if-generated
+  // then shareUserCard), just hosted here for the Home entry point.
+  const [shareCard, setShareCard] = useState<UserCard | null>(null);
+
+  const handleAnswer = (card: UserCard | null | undefined) => {
+    if (!card?._id) return;
+    // Seed the cache so the composer hydrates the prompt synchronously —
+    // same pattern as /inspiration's handleAnswer.
+    seedUserCard(card);
+    router.push(`/new-lag?promptId=${encodeURIComponent(card._id)}`);
+  };
+
+  const handleSendIt = (card: UserCard | null | undefined) => {
+    if (!card?._id) return;
+    setShareCard(card);
+  };
+
+  const handleShareSend = async (
+    userIds: string[],
+    groupIds: string[],
+    note: string,
+  ) => {
+    if (!shareCard) return;
+    try {
+      let cardId = shareCard._id;
+      if ((shareCard as UserCard & { isGenerated?: boolean }).isGenerated) {
+        const minted = await createUserCard({
+          content: shareCard.content ?? "",
+          type: "WHITE",
+          imageUrl: shareCard.imageUrl ?? undefined,
+        });
+        cardId = minted._id;
+      }
+      await shareUserCard(cardId, {
+        shareWith: userIds,
+        groupIds,
+        sendSeparately: false,
+        note,
+      });
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : "Could not share. Please try again.";
+      throw new Error(message);
+    }
+  };
   // Mobile has its own active index driven by the swipe position, kept
   // separate from `idx` so the desktop auto-advance timer doesn't tug the
   // dots out from under the user's finger.
@@ -366,27 +422,36 @@ export default function InspirationCard() {
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
         >
-          <Link
-            href={`/inspiration?initialPromptId=${encodeURIComponent(current?._id ?? "")}`}
-            className="block bg-[#E6E3D9] rounded-[18px] px-[36px] sm:px-[44px] md:px-[56px] py-[32px] md:py-[40px]"
-            aria-label={`Open prompt: ${titleOf(current!)}`}
-          >
+          {/* Card body is a plain div — the chips are real buttons that
+              fire the action directly instead of routing through
+              /inspiration and forcing a second tap. The old "entire card
+              is a Link to /inspiration" affordance is still reachable
+              via the "View all" link above. */}
+          <div className="bg-[#E6E3D9] rounded-[18px] px-[36px] sm:px-[44px] md:px-[56px] py-[32px] md:py-[40px]">
             <div className="flex flex-col items-center text-center">
               <p className="font-ivy font-normal italic text-[#111] text-[16px] sm:text-[18px] md:text-[20px] leading-[1.3] max-w-[300px] line-clamp-3">
                 {titleOf(current!)}
               </p>
               <div className="mt-[22px] md:mt-[28px] flex items-center gap-[8px] sm:gap-[10px]">
-                <span className="inline-flex items-center gap-[8px] bg-primary-orange text-white rounded-full px-[18px] py-[8px] font-montserrat text-[14px] md:text-[15px]">
+                <button
+                  type="button"
+                  onClick={() => handleAnswer(current)}
+                  className="cursor-pointer inline-flex items-center gap-[8px] bg-primary-orange text-white rounded-full px-[18px] py-[8px] font-montserrat text-[14px] md:text-[15px] hover:opacity-90 transition-opacity"
+                >
                   <MicIcon width={18} height={18} />
                   Answer it
-                </span>
-                <span className="inline-flex items-center gap-[8px] text-[#2C2C2C] rounded-full px-[18px] py-[8px] border border-[#092E4A]/80 font-montserrat text-[14px] md:text-[15px]">
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSendIt(current)}
+                  className="cursor-pointer inline-flex items-center gap-[8px] text-[#2C2C2C] rounded-full px-[18px] py-[8px] border border-[#092E4A]/80 font-montserrat text-[14px] md:text-[15px] hover:bg-black/[0.03] transition-colors"
+                >
                   <SendIcon />
                   Send it
-                </span>
+                </button>
               </div>
             </div>
-          </Link>
+          </div>
 
           <button
             type="button"
@@ -460,6 +525,18 @@ export default function InspirationCard() {
           )}
         </div>
       )}
+
+      <SendToDrawer
+        open={shareCard !== null}
+        onClose={() => setShareCard(null)}
+        onSend={handleShareSend}
+        shareContext="prompt"
+        showMessageInput
+        shareTarget={shareCard ? { kind: "prompt", id: shareCard._id } : undefined}
+        previewContent={
+          shareCard ? <PromptPreviewCard card={shareCard} /> : undefined
+        }
+      />
     </section>
   );
 }

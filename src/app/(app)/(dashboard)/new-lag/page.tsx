@@ -85,7 +85,7 @@ export default function NewLagPage() {
         // back to the per-source defaults.
         if (returnTo) router.replace(returnTo);
         else if (dailySource) router.replace("/my-days");
-        else if (draftId) router.replace("/studio?tab=draft");
+        else if (draftId) router.replace("/studio/drafts");
         else if (promptId) router.replace("/inspiration");
         else if (albumId) router.replace(`/albums/${albumId}`);
         // Plain Create (center "+" → /new-story → /new-lag with no params)

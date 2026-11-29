@@ -111,7 +111,7 @@ function AvatarStack({
         </span>
       ))}
       {extra > 0 && (
-        <span className="w-[28px] h-[28px] -ml-[10px] rounded-full ring-2 ring-white bg-[#848484] text-white font-montserrat text-[10px] flex items-center justify-center">
+        <span className="w-[20px] h-[20px] -ml-[6px] self-center rounded-full bg-white text-[#2C2C2C] font-montserrat text-[10px] flex items-center justify-center">
           +{extra}
         </span>
       )}

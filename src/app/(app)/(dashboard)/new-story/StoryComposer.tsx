@@ -4097,10 +4097,11 @@ function LandingTitleInput({
 }
 
 // Pill row at the bottom of the composer landing. Four icon pills on a
-// grey pill bar. The morphing ring is rendered as a separate overlay in
-// the parent column so it can slide between the center of the screen
-// (empty) and this row's middle slot (recording). When `active` is true
-// the pills spread outward to make room for the overlay ring to slot in.
+// grey pill bar, evenly spaced with `gap-[24px]`. A central spacer sits
+// between the image and text icons; its width stays at 0 in idle so the
+// four icons read as a single evenly-distributed row (matching the
+// Figma reference), and opens to ~120px on `active` so the ring has a
+// clear slot to descend into without clipping the image / T icons.
 function ComposerPillRow({
   active,
   textActive = false,
@@ -4120,33 +4121,38 @@ function ComposerPillRow({
   onMusic: () => void;
 }) {
   return (
-    <div
-      className="inline-flex items-center bg-[#E8E6DF] rounded-full px-[18px] py-[12px]"
-      style={{ transition: "gap 540ms cubic-bezier(0.22, 1, 0.36, 1)" }}
-    >
-      <PillIcon ariaLabel="Add video" onClick={onVideo}>
-        <VideoGlyph />
-      </PillIcon>
-      <PillIcon ariaLabel="Add image" onClick={onImage}>
-        <ImageGlyph />
-      </PillIcon>
-      {/* Gap for the overlay ring to slot into. Width animates between
-          clustered (empty) and spread (recording) to match the mobile
-          prototype's SPREAD_PILL_CX geometry. */}
+    <div className="inline-flex items-center bg-[#E8E6DF] rounded-full px-[24px] py-[12px]">
+      {/* Left pair */}
+      <div className="flex items-center gap-[24px]">
+        <PillIcon ariaLabel="Add video" onClick={onVideo}>
+          <VideoGlyph />
+        </PillIcon>
+        <PillIcon ariaLabel="Add image" onClick={onImage}>
+          <ImageGlyph />
+        </PillIcon>
+      </div>
+      {/* Central spacer. Width transitions between the normal icon gap
+          (24px in idle, so the four icons read as evenly spaced) and a
+          wider slot in active (112px — the ~96px ring plus ~8px of
+          breathing room on each side so it visibly sits apart from the
+          image / T icons). */}
       <div
         aria-hidden
         className="shrink-0"
         style={{
-          width: active ? 96 : 8,
+          width: active ? 112 : 24,
           transition: "width 540ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       />
-      <PillIcon ariaLabel="Add text" onClick={onText} activeBg={textActive}>
-        <span className="font-ivy text-[22px] leading-none">T</span>
-      </PillIcon>
-      <PillIcon ariaLabel="Add music" onClick={onMusic}>
-        <MusicGlyph />
-      </PillIcon>
+      {/* Right pair */}
+      <div className="flex items-center gap-[24px]">
+        <PillIcon ariaLabel="Add text" onClick={onText} activeBg={textActive}>
+          <span className="font-ivy text-[22px] leading-none">T</span>
+        </PillIcon>
+        <PillIcon ariaLabel="Add music" onClick={onMusic}>
+          <MusicGlyph />
+        </PillIcon>
+      </div>
     </div>
   );
 }

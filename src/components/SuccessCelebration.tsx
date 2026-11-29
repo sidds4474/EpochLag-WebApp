@@ -130,7 +130,8 @@ export default function SuccessCelebration({
       el: Element | null,
       x: number,
       y: number,
-      rot: number,
+      startRot: number,
+      endRot: number,
       delay: number,
     ) => {
       if (!el) return;
@@ -138,19 +139,25 @@ export default function SuccessCelebration({
         el,
         [
           {
-            transform: `translate(${x}px, ${y}px) rotate(${rot}deg)`,
+            transform: `translate(${x}px, ${y}px) rotate(${startRot}deg)`,
             opacity: 0,
           },
           { opacity: 1, offset: 0.25 },
-          { transform: "translate(0, 0) rotate(0deg)", opacity: 1 },
+          {
+            transform: `translate(0, 0) rotate(${endRot}deg)`,
+            opacity: 1,
+          },
         ],
         1000,
         delay,
         { easing: "cubic-bezier(0.22,1,0.36,1)" },
       );
     };
-    slideIn(p1.current, -170, -40, -18, 1000);
-    slideIn(p2.current, 170, 40, 18, 1150);
+    // Resting rotations match the Figma spec (left +11.299°, right −9.117°).
+    // Starting rotations are the opposite sign so the polaroids feel like
+    // they tumble into place rather than sliding in flat.
+    slideIn(p1.current, -260, -80, -15, 11.299, 1000);
+    slideIn(p2.current, 260, 80, 15, -9.117, 1150);
 
     if (footer.current) {
       animate(
@@ -188,8 +195,10 @@ export default function SuccessCelebration({
       );
       animations.push(anim);
     };
-    drift(p1.current, -4, 6, 1.2, 3200, 2200);
-    drift(p2.current, 4, -5, -1, 3600, 2400);
+    // Drift base rotations also sit on the Figma angles so there's no jump
+    // between slideIn's final frame and the idle hover.
+    drift(p1.current, 11.299, 6, 1.5, 3200, 2200);
+    drift(p2.current, -9.117, -5, -1.5, 3600, 2400);
 
     return () => {
       animations.forEach((a) => a.cancel());
@@ -197,16 +206,20 @@ export default function SuccessCelebration({
   }, []);
 
   return (
-    <div className="relative w-full min-h-[480px] md:min-h-[520px] flex flex-col items-center justify-center overflow-hidden">
-      {/* Print 1 — upper-left */}
+    <div className="relative w-full flex-1 self-stretch min-h-[480px] md:min-h-[520px] flex flex-col items-center justify-center overflow-hidden">
+      {/* Print 1 — upper-left. Sized to match the Figma spec; the polaroid
+          intentionally pokes OFF the left edge so it reads as having
+          landed from outside the frame. Rotation matches Figma exactly
+          (left: +11.299°, right: −9.117°) and is the value we actually
+          want at rest, so reduced-motion users (who skip the JS keyframes)
+          still see the design as-drawn. */}
       <div
         ref={p1}
-        className="pointer-events-none absolute"
+        className="pointer-events-none absolute w-[190px] md:w-[300px]"
         style={{
-          left: "4%",
-          top: "6%",
-          width: "180px",
-          transform: "rotate(-4deg)",
+          left: "clamp(-200px, -10%, -100px)",
+          top: "clamp(16px, 5%, 56px)",
+          transform: "rotate(11.299deg)",
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -217,15 +230,15 @@ export default function SuccessCelebration({
         />
       </div>
 
-      {/* Print 2 — lower-right */}
+      {/* Print 2 — lower-right. Mirrored position + opposite tilt matching
+          Figma so the two polaroids bookend the message diagonally. */}
       <div
         ref={p2}
-        className="pointer-events-none absolute"
+        className="pointer-events-none absolute w-[190px] md:w-[300px]"
         style={{
-          right: "4%",
-          bottom: "8%",
-          width: "180px",
-          transform: "rotate(4deg)",
+          right: "clamp(-200px, -10%, -100px)",
+          bottom: "clamp(16px, 5%, 56px)",
+          transform: "rotate(-9.117deg)",
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -116,8 +116,15 @@ export default function StoryCreatedOverlay({
   }
 
   return (
-    <div className="min-h-full w-full bg-[#F3F1EB] flex items-center justify-center px-[24px] py-[32px]">
-      <div className="w-full max-w-[520px] flex flex-col items-center">
+    <div className="min-h-full w-full bg-[#F3F1EB] flex flex-col">
+      {/* Edge-to-edge wrapper — no horizontal / vertical padding so the
+          polaroids inside SuccessCelebration can reach the true corners
+          of the dashboard content area and poke off the viewport edge
+          the way the Figma spec shows. The Done / Send footer carries
+          its own max-width via SuccessCelebration's `childrenClassName`
+          default, so dropping the padding here doesn't push the buttons
+          out of the centered column. */}
+      <div className="w-full flex-1 flex flex-col items-center">
         <SuccessCelebration title="Lag Created!">
           <div className="w-full flex items-center gap-[12px]">
             <button

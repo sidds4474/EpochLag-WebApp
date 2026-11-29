@@ -5,10 +5,10 @@ import { toast } from "react-hot-toast";
 import { useAuth } from "../../../../../lib/auth/AuthProvider";
 import {
   applyTimelineSearch,
-  dedupeTimelineByThread,
   fetchTimeline,
   hideTimelineStory,
-  stripHidden,
+  restoreTimelineStories,
+  type TimelineEntry,
   type TimelineYearBucket,
   timelineDateParts,
 } from "../../../../../lib/library/timeline";
@@ -45,65 +45,64 @@ export default function LagsTimelinePage() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [editMode, setEditMode] = useState(false);
-  const [pendingHiddenIds, setPendingHiddenIds] = useState<Set<string>>(
-    () => new Set()
-  );
-  // Committed hidden IDs — these render dimmed but stay in the list.
-  const [committedHiddenIds, setCommittedHiddenIds] = useState<Set<string>>(
-    () => new Set()
-  );
 
-  const hiddenIdsRef = useRef<Set<string>>(new Set());
   const listRef = useRef<HTMLDivElement>(null);
   const isProgrammaticScroll = useRef(false);
   const suppressObserverUntil = useRef(0);
 
-  const storageKey = userId ? `timelineHiddenIds:${userId}` : null;
+  // Pending-toggle map — 5-second TTL. BE's `/timeline/hidden` list lags
+  // writes by 1–2 fetch cycles (confirmed by mobile 2026-11-21): a hide
+  // POST returns 200, but the next refetch still returns the row. Without
+  // this guard, the user's toggle would snap back on the refresh.
+  //
+  // Pruning happens on every apply pass — no timer, we just check
+  // timestamps when merging. Mobile's TTL is tuned; don't shorten.
+  const PENDING_TOGGLE_MS = 5000;
+  const pendingTogglesRef = useRef<
+    Map<string, { isHidden: boolean; at: number }>
+  >(new Map());
 
-  // Load persisted hidden IDs.
-  useEffect(() => {
-    if (!storageKey || typeof window === "undefined") return;
-    try {
-      const raw = window.localStorage.getItem(storageKey);
-      if (raw) {
-        const ids = new Set(JSON.parse(raw) as string[]);
-        hiddenIdsRef.current = ids;
-        setCommittedHiddenIds(new Set(ids));
+  const applyPendingToggles = useCallback(
+    (data: TimelineYearBucket[]): TimelineYearBucket[] => {
+      const now = Date.now();
+      // Prune expired.
+      for (const [id, v] of pendingTogglesRef.current) {
+        if (now - v.at > PENDING_TOGGLE_MS) pendingTogglesRef.current.delete(id);
       }
-    } catch {
-      /* ignore */
-    }
-  }, [storageKey]);
+      if (pendingTogglesRef.current.size === 0) return data;
+      return data.map((y) => ({
+        ...y,
+        stories: y.stories.map((s) => {
+          const key = s.latestStory?._id ?? "";
+          const override = key && pendingTogglesRef.current.get(key);
+          return override ? { ...s, isHidden: override.isHidden } : s;
+        }),
+      }));
+    },
+    [],
+  );
 
-  const persistHidden = useCallback(() => {
-    if (!storageKey || typeof window === "undefined") return;
-    try {
-      window.localStorage.setItem(
-        storageKey,
-        JSON.stringify(Array.from(hiddenIdsRef.current))
-      );
-    } catch {
-      /* ignore */
-    }
-  }, [storageKey]);
+  const markPendingToggle = useCallback((storyId: string, isHidden: boolean) => {
+    pendingTogglesRef.current.set(storyId, { isHidden, at: Date.now() });
+  }, []);
 
   const runFetch = useCallback(async () => {
     setFetching(true);
     try {
-      const raw = await fetchTimeline();
-      const deduped = dedupeTimelineByThread(raw);
-      // Don't strip hidden entries — the redesign keeps them visible in a
-      // dimmed state instead of removing them from the list.
-      cachedBuckets = deduped;
+      const merged = await fetchTimeline(userId ? { userId } : undefined);
+      // Overlay any still-pending toggles on top of the authoritative
+      // BE payload so a recent hide/unhide doesn't visibly snap back.
+      const withOverride = applyPendingToggles(merged);
+      cachedBuckets = withOverride;
       lastFetchedAt = Date.now();
-      setBuckets(deduped);
+      setBuckets(withOverride);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't load timeline");
     } finally {
       setFetching(false);
     }
-  }, []);
+  }, [userId, applyPendingToggles]);
 
   useEffect(() => {
     if (cachedBuckets === null) runFetch();
@@ -124,48 +123,67 @@ export default function LagsTimelinePage() {
     if (!searchOpen) setQuery("");
   }, [searchOpen]);
 
-  // Flush pending hides: merge into the committed set (card stays visible
-  // but dimmed), persist locally, and fire the hide API for each in the
-  // background. The timeline list is NOT stripped — hidden cards remain
-  // in the list so the user can see what they've hidden.
-  const handleSaveEdits = useCallback(async () => {
-    const ids = Array.from(pendingHiddenIds);
-    setPendingHiddenIds(new Set());
-    setEditMode(false);
-    if (ids.length === 0) return;
+  // Per-tap optimistic toggle — mobile model. `currentlyHidden` is the
+  // row's isHidden *before* the tap. Flip locally, mark pending, fire
+  // the right API, roll back on non-success errors. The "already hidden
+  // / already visible / already restored" 400s are silent successes —
+  // BE and client disagreed for a moment and reconciled; nothing to
+  // surface to the user.
+  const toggleHide = useCallback(
+    async (storyId: string, currentlyHidden: boolean) => {
+      if (!userId) return;
+      const nextHidden = !currentlyHidden;
 
-    setCommittedHiddenIds((prev) => {
-      const next = new Set(prev);
-      for (const id of ids) next.add(id);
-      return next;
-    });
-    for (const id of ids) hiddenIdsRef.current.add(id);
-    persistHidden();
+      const prev = buckets;
+      // Optimistic local flip.
+      setBuckets((cur) => {
+        if (!cur) return cur;
+        return cur.map((y) => ({
+          ...y,
+          stories: y.stories.map((s) =>
+            s.latestStory?._id === storyId ? { ...s, isHidden: nextHidden } : s,
+          ),
+        }));
+      });
+      markPendingToggle(storyId, nextHidden);
 
-    if (!userId) return;
-    for (const id of ids) {
-      // eslint-disable-next-line no-await-in-loop
       try {
-        await hideTimelineStory(id, userId);
+        if (currentlyHidden) {
+          await restoreTimelineStories([storyId], userId);
+        } else {
+          await hideTimelineStory(storyId, userId);
+        }
       } catch (err) {
         const msg = err instanceof Error ? err.message : "";
-        if (/already hidden/i.test(msg)) continue;
-        toast.error("Failed to hide story");
+        if (
+          /(already hidden|already (visible|restored))/i.test(msg)
+        ) {
+          return;
+        }
+        // Roll back — restore prior buckets and drop the pending entry
+        // so the next refetch doesn't resurrect the flipped state.
+        pendingTogglesRef.current.delete(storyId);
+        if (prev) {
+          setBuckets(prev);
+          cachedBuckets = prev;
+        }
+        toast.error(currentlyHidden ? "Failed to unhide Lag" : "Failed to hide Lag");
       }
-    }
-  }, [pendingHiddenIds, persistHidden, userId]);
+    },
+    [buckets, markPendingToggle, userId],
+  );
 
-  // Register header-right — "Edit Timeline" → "Save Changes" when editing.
+  // Register header-right — "Edit" ↔ "Done". No save step: writes are
+  // per-tap, so the only thing the Done button does is exit edit mode.
   useEffect(() => {
     setHeaderRight(
       editMode ? (
         <button
           type="button"
-          onClick={handleSaveEdits}
+          onClick={() => setEditMode(false)}
           className="cursor-pointer inline-flex items-center gap-[8px] bg-primary-orange text-white font-montserrat font-medium text-[14px] md:text-[15px] rounded-full px-[18px] md:px-[22px] py-[8px] md:py-[10px] hover:opacity-90 transition-opacity"
         >
-          <span className="hidden md:inline">Save Changes</span>
-          <span className="md:hidden">Done</span>
+          Done
         </button>
       ) : (
         <button
@@ -183,11 +201,20 @@ export default function LagsTimelinePage() {
       )
     );
     return () => setHeaderRight(null);
-  }, [editMode, setHeaderRight, handleSaveEdits]);
+  }, [editMode, setHeaderRight]);
 
   const filtered = useMemo(() => {
-    return applyTimelineSearch(buckets ?? [], query);
-  }, [buckets, query]);
+    const src = buckets ?? [];
+    // Non-edit mode: strip hidden rows and drop year buckets that end
+    // up empty. Edit mode renders hidden rows dimmed + non-tappable so
+    // the user can toggle them back.
+    const base = editMode
+      ? src
+      : src
+          .map((y) => ({ ...y, stories: y.stories.filter((s) => !s.isHidden) }))
+          .filter((y) => y.stories.length > 0);
+    return applyTimelineSearch(base, query);
+  }, [buckets, editMode, query]);
 
   const derivedYears = useMemo(() => {
     const src = buckets ?? [];
@@ -240,42 +267,6 @@ export default function LagsTimelinePage() {
     return () => observer.disconnect();
   }, [filtered]);
 
-  const handleHide = useCallback(
-    async (storyId: string) => {
-      if (!userId || !buckets) return;
-      hiddenIdsRef.current.add(String(storyId));
-      persistHidden();
-      const prev = buckets;
-      const next = stripHidden(prev, hiddenIdsRef.current);
-      cachedBuckets = next;
-      setBuckets(next);
-      try {
-        await hideTimelineStory(storyId, userId);
-        runFetch();
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : "";
-        if (/already hidden/i.test(msg)) {
-          runFetch();
-          return;
-        }
-        hiddenIdsRef.current.delete(String(storyId));
-        persistHidden();
-        cachedBuckets = prev;
-        setBuckets(prev);
-        toast.error("Failed to hide story");
-      }
-    },
-    [buckets, persistHidden, runFetch, userId]
-  );
-
-  const togglePendingHide = useCallback((storyId: string) => {
-    setPendingHiddenIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(storyId)) next.delete(storyId);
-      else next.add(storyId);
-      return next;
-    });
-  }, []);
 
   // Keep the skeleton up only while a fetch is actually in flight AND we
   // don't yet have cached data to show. A failed fetch flips `fetching`
@@ -402,14 +393,12 @@ export default function LagsTimelinePage() {
                     {section.year}
                   </div>
                   <div className="flex flex-col">
-                    {section.stories.map((entry, i) => {
+                    {section.stories.map((entry: TimelineEntry, i) => {
                       const isLatestOfSelected =
                         section.year === selectedYear && i === 0;
                       const parts = timelineDateParts(entry);
                       const storyKey = entry.latestStory?._id ?? "";
-                      const isHidden =
-                        pendingHiddenIds.has(storyKey) ||
-                        committedHiddenIds.has(storyKey);
+                      const isHidden = !!entry.isHidden;
                       return (
                         <div
                           key={entry.threadId}
@@ -443,7 +432,6 @@ export default function LagsTimelinePage() {
                           <div className="flex-1 min-w-0">
                             <TimelineTile
                               entry={entry}
-                              onHide={handleHide}
                               editMode={editMode}
                               pendingHidden={isHidden}
                             />
@@ -456,9 +444,9 @@ export default function LagsTimelinePage() {
                               onClick={(e) => {
                                 e.preventDefault();
                                 e.stopPropagation();
-                                if (storyKey) togglePendingHide(storyKey);
+                                if (storyKey) toggleHide(storyKey, isHidden);
                               }}
-                              aria-label={isHidden ? "Unhide story" : "Hide story"}
+                              aria-label={isHidden ? "Unhide Lag" : "Hide Lag"}
                               className="shrink-0 cursor-pointer text-[#2c2c2c] hover:opacity-70 transition-opacity w-[28px] h-[28px] flex items-center justify-center"
                             >
                               {isHidden ? (

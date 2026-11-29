@@ -11,18 +11,16 @@ import {
 
 type TimelineTileProps = {
   entry: TimelineEntry;
-  // Kept as a prop so the parent can still wire the real hide handler
-  // (used when Save Changes flushes pending hides). The tile itself no
-  // longer invokes it — hide is driven by the edit-mode eye toggle.
-  onHide: (storyId: string) => void;
   editMode?: boolean;
+  // Driven by `entry.isHidden`. In edit mode the tile dims and becomes
+  // non-tappable; the parent renders the eye toggle alongside. Outside
+  // edit mode, hidden rows are filtered out before they reach the tile,
+  // so this prop is effectively edit-mode-only.
   pendingHidden?: boolean;
 };
 
 export default function TimelineTile({
   entry,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  onHide: _onHide,
   editMode = false,
   pendingHidden = false,
 }: TimelineTileProps) {

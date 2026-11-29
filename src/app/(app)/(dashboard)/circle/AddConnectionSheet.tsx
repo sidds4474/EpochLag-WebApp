@@ -13,11 +13,11 @@
 //   - "People you may know" browse mode deferred (mobile derives from Redux;
 //     we don't have that here yet)
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-hot-toast";
 import { ApiError } from "../../../../lib/api/client";
 import Avatar from "../../../../components/Avatar";
+import InviteToEpochLagSheet from "../../../../components/invite/InviteToEpochLagSheet";
 import {
   sendFriendRequest,
 } from "../../../../lib/connections/api";
@@ -49,6 +49,10 @@ export default function AddConnectionSheet({ open, onClose }: Props) {
   const [loading, setLoading] = useState(false);
   const [requestedIds, setRequestedIds] = useState<Set<string>>(new Set());
   const [pendingUserId, setPendingUserId] = useState<string | null>(null);
+  // Mobile parity: invite sheet stacks ABOVE the Add Connection sheet
+  // rather than replacing it, so the user can go back to adding people
+  // after sending an invite without rewinding the whole flow.
+  const [inviteOpen, setInviteOpen] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Reset on close so reopening starts fresh (less confusing than carrying
@@ -276,15 +280,20 @@ export default function AddConnectionSheet({ open, onClose }: Props) {
         </div>
 
         <div className="border-t border-black/5 px-[24px] py-[16px]">
-          <Link
-            href="/invite"
-            onClick={onClose}
-            className="block w-full rounded-full py-[12px] bg-primary-orange text-white text-center font-montserrat font-semibold text-[14px] hover:opacity-90 transition-opacity"
+          <button
+            type="button"
+            onClick={() => setInviteOpen(true)}
+            className="block w-full rounded-full py-[12px] bg-primary-orange text-white text-center font-montserrat font-semibold text-[14px] hover:opacity-90 transition-opacity cursor-pointer"
           >
             Invite contact to join Epoch Lag
-          </Link>
+          </button>
         </div>
       </div>
+
+      <InviteToEpochLagSheet
+        open={inviteOpen}
+        onClose={() => setInviteOpen(false)}
+      />
     </div>
   );
 }

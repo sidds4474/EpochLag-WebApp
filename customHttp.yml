@@ -1,0 +1,16 @@
+customHeaders:
+  # Apple Universal Links verification file. iOS refuses to parse the
+  # response unless the Content-Type is exactly application/json — the
+  # default octet-stream served by Amplify/CloudFront breaks the
+  # handshake. Next.js's own headers() block can't fix this because
+  # files in public/ bypass Next entirely.
+  - pattern: /.well-known/apple-app-site-association
+    headers:
+      - key: Content-Type
+        value: application/json
+  # Android App Links — same reason, kept together for consistency
+  # even though Amplify already serves .json with the right type.
+  - pattern: /.well-known/assetlinks.json
+    headers:
+      - key: Content-Type
+        value: application/json

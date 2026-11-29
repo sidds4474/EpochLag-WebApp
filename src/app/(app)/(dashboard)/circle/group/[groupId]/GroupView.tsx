@@ -601,9 +601,22 @@ function HighlightsCard({ group }: { group: CircleGroupDetail["group"] }) {
                 className="w-[40px] h-[40px] object-contain"
               />
             ) : (
-              <span className="text-[#2C2C2C] text-[32px]" aria-hidden>
-                ♡
-              </span>
+              // No icon selected — route to the group edit screen so the
+              // user can pick one instead of falling back to a heart.
+              <Link
+                href={editHref}
+                aria-label="Add a group icon"
+                className="w-[40px] h-[40px] rounded-full bg-[#EDEDED] text-[#2C2C2C] flex items-center justify-center hover:bg-[#E3E3E3] transition-colors"
+              >
+                <svg width={18} height={18} viewBox="0 0 24 24" fill="none" aria-hidden>
+                  <path
+                    d="M12 5v14M5 12h14"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </Link>
             )}
           </div>
         </div>

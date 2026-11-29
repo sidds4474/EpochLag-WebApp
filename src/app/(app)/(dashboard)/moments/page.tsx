@@ -149,7 +149,7 @@ export default function MomentsPage() {
       {/* Two-column layout on lg+; single column below */}
       <div className="flex flex-col xl:flex-row gap-[24px] items-start">
         {/* LEFT: countdown + filter pill + list */}
-        <div className="w-full xl:flex-1 xl:max-w-[560px] flex flex-col gap-[20px]">
+        <div className="w-full xl:w-[560px] xl:shrink-0 flex flex-col gap-[20px]">
           <div ref={carouselRef}>
             <CountdownCarouselAdapter
               items={countdown}
@@ -218,7 +218,7 @@ export default function MomentsPage() {
 
         {/* RIGHT: swaps between calendar (default) and moment detail. */}
         <aside
-          className={`hidden xl:flex w-full xl:w-[360px] shrink-0 flex-col ${
+          className={`hidden xl:flex w-full xl:flex-1 xl:min-w-0 flex-col ${
             rightMode !== "calendar" && selectedMoment ? "xl:-mt-[36px]" : ""
           }`}
         >

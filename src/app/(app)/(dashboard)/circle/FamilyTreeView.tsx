@@ -43,9 +43,7 @@ type Props = {
 type AddFormState = {
   open: boolean;
   initial: FamilyTreePerson | null;
-  targetName: string | null;
-  presetSlug: string | null;
-  allowedSlugs?: string[];
+  relativeTo: { _id: string; name: string } | null;
 };
 
 function useIsMobile(): boolean {
@@ -98,8 +96,7 @@ export default function FamilyTreeView({ people, graph, currentUser }: Props) {
   const [addForm, setAddForm] = useState<AddFormState>({
     open: false,
     initial: null,
-    targetName: null,
-    presetSlug: null,
+    relativeTo: null,
   });
 
   const treeUserIds = useMemo(() => {
@@ -124,11 +121,12 @@ export default function FamilyTreeView({ people, graph, currentUser }: Props) {
   }
 
   function openAddFromHeader() {
+    // Default the top-level "+" to adding a relative OF Me so every new
+    // member lands on the graph instead of in "Also in your family".
     setAddForm({
       open: true,
       initial: null,
-      targetName: null,
-      presetSlug: null,
+      relativeTo: { _id: me._id, name: "You" },
     });
   }
 
@@ -305,20 +303,14 @@ export default function FamilyTreeView({ people, graph, currentUser }: Props) {
         }}
         onEdit={(p) => {
           setCardPerson(null);
-          setAddForm({
-            open: true,
-            initial: p,
-            targetName: null,
-            presetSlug: null,
-          });
+          setAddForm({ open: true, initial: p, relativeTo: null });
         }}
         onAddRelative={(p) => {
           setCardPerson(null);
           setAddForm({
             open: true,
             initial: null,
-            targetName: p.name,
-            presetSlug: null,
+            relativeTo: { _id: p._id, name: p.name },
           });
         }}
       />
@@ -326,17 +318,10 @@ export default function FamilyTreeView({ people, graph, currentUser }: Props) {
       <AddMemberForm
         open={addForm.open}
         initial={addForm.initial}
-        targetName={addForm.targetName}
-        presetSlug={addForm.presetSlug}
-        allowedSlugs={addForm.allowedSlugs}
+        relativeTo={addForm.relativeTo}
         treeUserIds={treeUserIds}
         onClose={() =>
-          setAddForm({
-            open: false,
-            initial: null,
-            targetName: null,
-            presetSlug: null,
-          })
+          setAddForm({ open: false, initial: null, relativeTo: null })
         }
         onSaved={() => {
           refetchTree();

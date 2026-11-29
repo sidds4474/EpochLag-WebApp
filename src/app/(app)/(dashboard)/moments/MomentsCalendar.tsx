@@ -174,7 +174,7 @@ export default function MomentsCalendar({
       </div>
 
       {/* Grid */}
-      <div className="grid grid-cols-7 gap-y-[6px]">
+      <div className="grid grid-cols-7 gap-y-[6px] xl:gap-y-[10px]">
         {cells.map((c) => {
           const isSelected = selectedDay === c.iso;
           const hasDot = dotsByDay.has(c.iso);
@@ -183,7 +183,7 @@ export default function MomentsCalendar({
               key={c.iso}
               type="button"
               onClick={() => onSelectDay(c.iso)}
-              className={`relative mx-auto w-[32px] h-[32px] rounded-full flex items-center justify-center font-montserrat text-[14px] transition-colors focus:outline-none focus-visible:outline-none ${
+              className={`relative mx-auto w-[32px] h-[32px] xl:w-[40px] xl:h-[40px] rounded-full flex items-center justify-center font-montserrat text-[14px] xl:text-[15px] transition-colors focus:outline-none focus-visible:outline-none ${
                 isSelected
                   ? "bg-primary-orange text-white font-medium"
                   : !c.inMonth

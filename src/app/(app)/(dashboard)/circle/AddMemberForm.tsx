@@ -1,32 +1,42 @@
 "use client";
 
-// Add/Edit a family tree member — right-side drawer on desktop, bottom sheet
-// on mobile. Used by:
-//   - Scoped "+" adder buttons on the Family Tree (with pre-filtered chips)
-//   - The node action card ("Add a Relative" button) — uses targetName in header
-//   - The node action card (pencil icon) — edit mode, seeded from the person
+// Add/Edit a family tree member — right-side drawer on desktop, bottom
+// sheet on mobile. Used by:
+//   - the top-level "+ Add family member" button on the Family Tree tab
+//   - the node action card's "Add a Relative" button — passes the node as
+//     relativeTo so the new member is linked into the graph on create
+//   - edit mode (pencil icon on the node card) — seeded from the person
 //
-// No avatar picker here: BE's family-tree schema rejects `avatarUrl`. Linked
-// users render from their EpochLag profilePicture; ghosts render as initials
-// elsewhere in the tree.
+// Layout follows the Nov 2026 mobile redesign:
+//   • circular photo picker at top (tap to upload, immediate Cloudinary
+//     upload on crop confirm, X to clear)
+//   • 8 gendered relationship chips (Mom/Dad/Brother/Sister/Son/Daughter/
+//     Husband/Wife) — each maps to one edgeType + gender tuple
+//   • "What do you call them? (optional)" — writes to relationshipSlug
+//   • Name + optional contact (phone, email)
+//   • orange submit button ("Add to family tree" / "Save changes")
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "react-hot-toast";
 import { ApiError } from "../../../../lib/api/client";
 import {
   createFamilyPerson,
-  fetchRelationshipOptions,
+  fetchFamilyPhotoUploadParams,
   sendFamilyInvite,
   updateFamilyPerson,
+  uploadFamilyPhoto,
+  type FamilyEdgeType,
+  type FamilyGender,
   type FamilyPersonPayload,
+  type FamilyPersonPatch,
   type FamilyTreePerson,
-  type RelationshipOption,
 } from "../../../../lib/circle/api";
 import { searchFriends } from "../../../../lib/moments/api";
 import type { FriendSearchResult } from "../../../../types/moment";
 import Avatar from "../../../../components/Avatar";
 import { CloseIcon } from "../icons";
 import { CountryPicker } from "../../../../components/auth/CountryPicker";
+import CoverCropModal from "./person/[userId]/CoverCropModal";
 
 type PickedContact = {
   matchedUserId: string;
@@ -36,58 +46,83 @@ type PickedContact = {
   profilePicture?: string | null;
 };
 
+type Chip = {
+  key: string;
+  label: string;
+  edgeType: FamilyEdgeType;
+  gender: FamilyGender;
+};
+
+// The chip order matches the mobile Figma. Each chip resolves atomically
+// to an (edgeType, gender) pair — no secondary picker.
+const CHIPS: Chip[] = [
+  { key: "mom", label: "Mom", edgeType: "parent", gender: "female" },
+  { key: "dad", label: "Dad", edgeType: "parent", gender: "male" },
+  { key: "brother", label: "Brother", edgeType: "sibling", gender: "male" },
+  { key: "sister", label: "Sister", edgeType: "sibling", gender: "female" },
+  { key: "son", label: "Son", edgeType: "child", gender: "male" },
+  { key: "daughter", label: "Daughter", edgeType: "child", gender: "female" },
+  { key: "husband", label: "Husband", edgeType: "spouse", gender: "male" },
+  { key: "wife", label: "Wife", edgeType: "spouse", gender: "female" },
+];
+
 type Props = {
   open: boolean;
   onClose: () => void;
   onSaved: () => void;
-  // Edit mode seed. When present, the drawer renders in edit mode.
+  // Edit mode seed. When present, the drawer renders in edit mode and skips
+  // the chip picker (edges are edited from the node card, not from here).
   initial?: FamilyTreePerson | null;
-  // Create-mode header text: "Add a Relative to {targetName}". Null →
-  // generic header "Add family member".
-  targetName?: string | null;
-  // Pre-select a chip by slug (scoped + adders).
-  presetSlug?: string | null;
-  // Filter the chip list to these slugs. When empty/undefined, all shown.
-  allowedSlugs?: string[];
-  // Set of user ids already present in the tree — filters the search dropdown
-  // so the user can't add the same linked account twice.
+  // The person the new member is being added relative to. Required for
+  // graph-linked creates. Use `null` to explicitly fall through to the
+  // legacy slug-only path (rare — reserved for recovery states).
+  relativeTo?: { _id: string; name: string } | null;
   treeUserIds?: Set<string>;
 };
+
+type PhotoState =
+  | { kind: "none" }
+  | { kind: "existing"; url: string }
+  | { kind: "uploading"; preview: string }
+  | { kind: "uploaded"; publicId: string; preview: string };
 
 export default function AddMemberForm({
   open,
   onClose,
   onSaved,
   initial = null,
-  targetName = null,
-  presetSlug = null,
-  allowedSlugs,
+  relativeTo = null,
   treeUserIds,
 }: Props) {
   const isEdit = !!initial;
 
-  const [options, setOptions] = useState<RelationshipOption[]>([]);
-  const [relationship, setRelationship] = useState("");
+  const [chipKey, setChipKey] = useState<string | null>(null);
+  const [slug, setSlug] = useState("");
   const [name, setName] = useState("");
   const [countryCode, setCountryCode] = useState("+1");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [picked, setPicked] = useState<PickedContact | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [searchResults, setSearchResults] = useState<FriendSearchResult[]>([]);
   const [searching, setSearching] = useState(false);
+  const [photo, setPhoto] = useState<PhotoState>({ kind: "none" });
+  const [cropFile, setCropFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const initialSnapshot = useRef<{
-    hadPhone: boolean;
-    hadEmail: boolean;
-  }>({ hadPhone: false, hadEmail: false });
+  const initialSnapshot = useRef<{ hadPhone: boolean; hadEmail: boolean }>({
+    hadPhone: false,
+    hadEmail: false,
+  });
 
-  // Seed state each time the drawer opens so re-opens don't leak fields.
+  // Reseed every time the drawer opens. Edit mode pre-fills from `initial`;
+  // create mode clears everything.
   useEffect(() => {
     if (!open) return;
     if (isEdit && initial) {
       setName(initial.name || "");
-      setRelationship(initial.relationshipSlug || "");
+      setSlug(initial.relationshipSlug || "");
+      setChipKey(null);
       setCountryCode(initial.countryCode || "+1");
       setPhone(initial.phone || "");
       setEmail(initial.email || "");
@@ -96,31 +131,33 @@ export default function AddMemberForm({
         hadPhone: !!initial.phone,
         hadEmail: !!initial.email,
       };
+      // Edit-mode preview comes from photoUrl (what the user uploaded)
+      // rather than profilePicture (which may be the account photo when
+      // the member has an EpochLag account).
+      setPhoto(
+        initial.photoUrl
+          ? { kind: "existing", url: initial.photoUrl }
+          : { kind: "none" },
+      );
     } else {
+      setChipKey(null);
+      setSlug("");
       setName("");
-      setRelationship(presetSlug || "");
       setCountryCode("+1");
       setPhone("");
       setEmail("");
       setPicked(null);
+      setPhoto({ kind: "none" });
       initialSnapshot.current = { hadPhone: false, hadEmail: false };
     }
     setSearchResults([]);
-  }, [open, isEdit, initial, presetSlug]);
+  }, [open, isEdit, initial]);
 
-  // Relationship options — cached in the API layer so this is cheap.
-  useEffect(() => {
-    if (!open) return;
-    fetchRelationshipOptions()
-      .then((list) => setOptions(list))
-      .catch(() => setOptions([]));
-  }, [open]);
-
-  // Scroll lock + Escape close.
+  // Scroll lock + Escape close while the drawer is open.
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !saving) onClose();
+      if (e.key === "Escape" && !submitting) onClose();
     };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
@@ -129,17 +166,10 @@ export default function AddMemberForm({
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-  }, [open, onClose, saving]);
+  }, [open, onClose, submitting]);
 
-  const visibleOptions = useMemo(() => {
-    if (!allowedSlugs || allowedSlugs.length === 0) return options;
-    const allow = new Set(allowedSlugs.map((s) => s.toLowerCase()));
-    return options.filter((o) => allow.has(o.slug.toLowerCase()));
-  }, [options, allowedSlugs]);
-
-  // Debounced server-side friend search when user types a name without a
-  // picked account. Skip when editing — editing the existing person's name
-  // shouldn't suggest swapping identity.
+  // Debounced friends search. Skipped in edit mode — changing the person's
+  // identity mid-edit doesn't make sense.
   useEffect(() => {
     if (!open || isEdit || picked) {
       setSearchResults([]);
@@ -172,20 +202,6 @@ export default function AddMemberForm({
     };
   }, [name, open, isEdit, picked, treeUserIds]);
 
-  function pickRelationship(displayName: string) {
-    // Toggle off if already selected — matches the chip tap behavior in mobile.
-    const same = relationship.trim().toLowerCase() === displayName.toLowerCase();
-    setRelationship(same ? "" : displayName);
-  }
-
-  function isChipSelected(opt: RelationshipOption): boolean {
-    const normalized = relationship.trim().toLowerCase();
-    return (
-      normalized === opt.displayName.trim().toLowerCase() ||
-      normalized === opt.slug.toLowerCase()
-    );
-  }
-
   function pickFriend(f: FriendSearchResult) {
     setPicked({
       matchedUserId: f._id,
@@ -199,72 +215,84 @@ export default function AddMemberForm({
     setSearchResults([]);
   }
 
-  function clearPicked() {
-    setPicked(null);
+  function clearPhoto() {
+    setPhoto({ kind: "none" });
+  }
+
+  function onPhotoFilePicked(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = ""; // allow re-picking the same file
+    if (!f) return;
+    setCropFile(f);
+  }
+
+  // Uploads the cropped avatar to Cloudinary immediately — mobile parity.
+  // Defer-until-submit would race the submit button for the publicId.
+  async function handleCropConfirm(blob: Blob, filename: string) {
+    setCropFile(null);
+    const preview = URL.createObjectURL(blob);
+    setPhoto({ kind: "uploading", preview });
+    try {
+      const file = new File([blob], filename, { type: blob.type || "image/jpeg" });
+      const params = await fetchFamilyPhotoUploadParams({
+        fileName: file.name,
+        mimeType: file.type || "image/jpeg",
+        fileSize: file.size,
+      });
+      const publicId = await uploadFamilyPhoto(file, params);
+      setPhoto({ kind: "uploaded", publicId, preview });
+    } catch {
+      toast.error("Couldn't upload photo. Try again.");
+      setPhoto({ kind: "none" });
+      URL.revokeObjectURL(preview);
+    }
   }
 
   const canSubmit = (() => {
-    if (saving) return false;
+    if (submitting) return false;
+    if (photo.kind === "uploading") return false;
     if (name.trim().length === 0) return false;
-    const phoneTrimmed = phone.trim();
-    if (phoneTrimmed.length > 0 && countryCode.trim().length === 0) {
-      return false;
-    }
+    if (phone.trim().length > 0 && countryCode.trim().length === 0) return false;
     return true;
   })();
 
   async function handleSubmit() {
     if (!canSubmit) return;
+
+    const chip = CHIPS.find((c) => c.key === chipKey);
     const trimmedPhone = phone.trim();
     const trimmedEmail = email.trim();
+    const trimmedSlug = slug.trim();
 
-    // CREATE: omit blanks. EDIT: previously-set field now blank → null to clear.
-    const phoneField =
-      isEdit && initialSnapshot.current.hadPhone && trimmedPhone.length === 0
-        ? null
-        : trimmedPhone || undefined;
-    const emailField =
-      isEdit && initialSnapshot.current.hadEmail && trimmedEmail.length === 0
-        ? null
-        : trimmedEmail || undefined;
-
-    if (!isEdit && trimmedPhone.length > 0 && countryCode.trim().length === 0) {
-      toast.error("Add a country code before the phone number, or clear it.");
-      return;
-    }
-
-    const hidePhoneAndEmail = !!picked;
-    const payload: FamilyPersonPayload = {
-      name: name.trim(),
-      relationshipSlug: relationship.trim() || undefined,
-      phone: hidePhoneAndEmail ? undefined : (phoneField as string | undefined),
-      countryCode:
-        hidePhoneAndEmail || !trimmedPhone
-          ? undefined
-          : countryCode.trim() || undefined,
-      email: hidePhoneAndEmail ? undefined : (emailField as string | undefined),
-      linkedUserId: picked?.matchedUserId,
-    };
-
-    setSaving(true);
+    setSubmitting(true);
     try {
       if (isEdit && initial) {
-        // Build a patch of only the fields that actually changed.
-        const patch: Partial<FamilyPersonPayload> = {};
-        if (payload.name !== initial.name) patch.name = payload.name;
-        if (
-          (payload.relationshipSlug || null) !==
-          (initial.relationshipSlug || null)
-        ) {
-          patch.relationshipSlug = payload.relationshipSlug;
+        // Build a partial patch of only what changed. Photos: send
+        // photoPublicId when uploaded, `null` to clear, omit otherwise.
+        const patch: FamilyPersonPatch = {};
+        if (name.trim() !== initial.name) patch.name = name.trim();
+        if (trimmedSlug !== (initial.relationshipSlug ?? "")) {
+          patch.relationshipSlug = trimmedSlug || undefined;
         }
-        if (phoneField !== undefined && phoneField !== (initial.phone || null)) {
+        const phoneField =
+          initialSnapshot.current.hadPhone && trimmedPhone.length === 0
+            ? null
+            : trimmedPhone || undefined;
+        if (phoneField !== undefined && phoneField !== (initial.phone ?? null)) {
           patch.phone = phoneField;
           if (phoneField) patch.countryCode = countryCode.trim();
         }
-        if (emailField !== undefined && emailField !== (initial.email || null)) {
+        const emailField =
+          initialSnapshot.current.hadEmail && trimmedEmail.length === 0
+            ? null
+            : trimmedEmail || undefined;
+        if (emailField !== undefined && emailField !== (initial.email ?? null)) {
           patch.email = emailField;
         }
+        if (photo.kind === "uploaded") patch.photoPublicId = photo.publicId;
+        else if (photo.kind === "none" && initial.photoUrl)
+          patch.photoPublicId = null;
+
         if (Object.keys(patch).length === 0) {
           onSaved();
           onClose();
@@ -277,19 +305,41 @@ export default function AddMemberForm({
         return;
       }
 
-      // Create + auto-invite follow-up.
-      const res = await createFamilyPerson(payload);
-      // `created` is an optional BE field — only BE's duplicate-detection
-      // path sets it to `false`. Treating `undefined` as "already exists"
-      // fires a false toast every time BE omits the field on a successful
-      // create.
-      if (res.created === false) {
-        toast("Already in your tree");
-        onSaved();
-        onClose();
-        return;
+      // Create. Ship relativeTo + edgeType together (mandatory pairing per
+      // BE) OR neither (legacy slug-only create). Gender travels alone.
+      const payload: FamilyPersonPayload = {
+        name: name.trim(),
+        relationshipSlug: trimmedSlug || undefined,
+        photoPublicId:
+          photo.kind === "uploaded" ? photo.publicId : undefined,
+      };
+      if (relativeTo && chip) {
+        payload.relativeTo = relativeTo._id;
+        payload.edgeType = chip.edgeType;
+        payload.gender = chip.gender;
+      } else if (chip) {
+        // No relativeTo was provided — send gender but omit the paired
+        // edge fields. BE will drop the member into "Also in your family"
+        // until the user links them.
+        payload.gender = chip.gender;
       }
+      if (picked?.matchedUserId) payload.linkedUserId = picked.matchedUserId;
+      else {
+        if (trimmedPhone) {
+          payload.phone = trimmedPhone;
+          payload.countryCode = countryCode.trim();
+        }
+        if (trimmedEmail) payload.email = trimmedEmail;
+      }
+
+      const res = await createFamilyPerson(payload);
+      toast.success("Added to family tree");
       const newId = res.person._id;
+      onSaved();
+      onClose();
+
+      // Optional auto-invite follow-up — only when caller gave us a way to
+      // reach the new member. Non-fatal on failure.
       const invitePayload: Record<string, string> = {};
       if (picked?.matchedUserId) {
         invitePayload.userId = picked.matchedUserId;
@@ -300,27 +350,19 @@ export default function AddMemberForm({
         }
         if (trimmedEmail) invitePayload.email = trimmedEmail;
       }
-      toast.success("Added to family tree");
-      onSaved();
-      onClose();
-
-      if (Object.keys(invitePayload).length > 0) {
+      if (Object.keys(invitePayload).length > 0 && newId) {
         try {
           const inv = await sendFamilyInvite(newId, invitePayload);
-          if (inv.invitedExistingUser) {
-            toast.success("Invitation sent");
-          } else if (inv.inviteToken) {
-            await shareInviteToken(inv.inviteToken);
-          }
+          if (inv.invitedExistingUser) toast.success("Invitation sent");
+          else if (inv.inviteToken) await shareInviteToken(inv.inviteToken);
         } catch {
-          // Invite failure is non-fatal — the person is in the tree; user can
-          // retry from the node card.
+          /* non-fatal */
         }
       }
     } catch (err) {
-      handleError(err);
+      handleFamilyError(err);
     } finally {
-      setSaving(false);
+      setSubmitting(false);
     }
   }
 
@@ -328,17 +370,23 @@ export default function AddMemberForm({
 
   const headerText = isEdit
     ? "Edit family member"
-    : targetName
-      ? `Add a Relative to ${targetName}`
+    : relativeTo
+      ? `Add a Relative to ${relativeTo.name}`
       : "Add family member";
+  const pickerHeader =
+    !isEdit && relativeTo
+      ? relativeTo._id && isMe(relativeTo)
+        ? "Who are they to you?"
+        : `${relativeTo.name}'s…`
+      : null;
 
-  const contactHidden = !!picked && !isEdit;
   const submitLabel = isEdit ? "Save changes" : "Add to family tree";
+  const contactHidden = !!picked && !isEdit;
 
   return (
     <div
       className="fixed inset-0 z-[65] bg-black/40 flex justify-end"
-      onClick={() => !saving && onClose()}
+      onClick={() => !submitting && onClose()}
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -350,7 +398,7 @@ export default function AddMemberForm({
           </h2>
           <button
             type="button"
-            onClick={() => !saving && onClose()}
+            onClick={() => !submitting && onClose()}
             aria-label="Close"
             className="w-[32px] h-[32px] rounded-full bg-[#ededed] text-primary-blue flex items-center justify-center hover:bg-[#e3e3e3] transition-colors shrink-0"
           >
@@ -358,34 +406,66 @@ export default function AddMemberForm({
           </button>
         </header>
 
-        <div className="flex-1 min-h-0 overflow-y-auto px-[24px] pb-[16px] pt-[8px]">
-          {/* Relationship chips — horizontal scroll on narrow drawers. */}
-          {visibleOptions.length > 0 && (
-            <div className="-mx-[4px] overflow-x-auto no-scrollbar">
-              <div className="flex items-center gap-[8px] px-[4px] pb-[4px]">
-                {visibleOptions.map((opt) => {
-                  const selected = isChipSelected(opt);
-                  return (
-                    <button
-                      key={opt.slug}
-                      type="button"
-                      onClick={() => pickRelationship(opt.displayName)}
-                      className={`shrink-0 px-[16px] py-[8px] rounded-full font-montserrat text-[13px] transition-colors ${
-                        selected
-                          ? "bg-[#2C2C2C] text-white"
-                          : "bg-[#EDEDED] text-[#2C2C2C] hover:bg-[#E3E3E3]"
-                      }`}
-                    >
-                      {opt.displayName}
-                    </button>
-                  );
-                })}
+        <div className="flex-1 min-h-0 overflow-y-auto px-[24px] pb-[16px] pt-[4px]">
+          {/* Photo picker */}
+          <PhotoPicker
+            photo={photo}
+            onPick={() => fileInputRef.current?.click()}
+            onClear={clearPhoto}
+            pickedProfilePicture={picked?.profilePicture ?? null}
+            firstName={picked?.firstName ?? name}
+          />
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={onPhotoFilePicked}
+          />
+
+          {!isEdit && (
+            <>
+              {pickerHeader && (
+                <p className="mt-[20px] font-montserrat text-[#2C2C2C] text-[13px]">
+                  {pickerHeader}
+                </p>
+              )}
+              <div className="mt-[8px] -mx-[4px] overflow-x-auto no-scrollbar">
+                <div className="flex items-center gap-[8px] px-[4px] pb-[4px]">
+                  {CHIPS.map((c) => {
+                    const selected = chipKey === c.key;
+                    return (
+                      <button
+                        key={c.key}
+                        type="button"
+                        onClick={() =>
+                          setChipKey(selected ? null : c.key)
+                        }
+                        className={`shrink-0 px-[16px] py-[8px] rounded-full font-montserrat text-[13px] transition-colors ${
+                          selected
+                            ? "bg-[#2C2C2C] text-white"
+                            : "bg-[#EDEDED] text-[#2C2C2C] hover:bg-[#E3E3E3]"
+                        }`}
+                      >
+                        {c.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+
+              <input
+                type="text"
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+                placeholder="What do you call them? (optional)"
+                className="mt-[14px] w-full bg-white border border-black/10 rounded-full px-[16px] py-[12px] font-montserrat text-[14px] text-[#2C2C2C] placeholder:text-[#848484] focus:outline-none focus:ring-2 focus:ring-primary-blue/30"
+              />
+            </>
           )}
 
-          {/* Name input + picked-contact clear */}
-          <div className="mt-[16px] relative">
+          {/* Name + friend-search dropdown */}
+          <div className="mt-[14px] relative">
             <input
               type="text"
               value={name}
@@ -399,7 +479,7 @@ export default function AddMemberForm({
             {picked && (
               <button
                 type="button"
-                onClick={clearPicked}
+                onClick={() => setPicked(null)}
                 aria-label="Unlink picked person"
                 className="absolute right-[10px] top-1/2 -translate-y-1/2 w-[22px] h-[22px] rounded-full bg-[#EDEDED] text-[#848484] flex items-center justify-center hover:bg-[#E3E3E3]"
               >
@@ -407,7 +487,6 @@ export default function AddMemberForm({
               </button>
             )}
 
-            {/* Friend search dropdown */}
             {!picked && searchResults.length > 0 && (
               <ul className="absolute left-0 right-0 top-full mt-[6px] z-10 bg-white rounded-[14px] shadow-[0_6px_20px_rgba(0,0,0,0.12)] max-h-[220px] overflow-y-auto">
                 {searchResults.map((f) => (
@@ -442,11 +521,14 @@ export default function AddMemberForm({
                 ))}
               </ul>
             )}
-            {!picked && searching && searchResults.length === 0 && name.trim().length >= 2 && (
-              <p className="absolute left-[16px] top-full mt-[6px] font-montserrat text-[#848484] text-[11px]">
-                Searching…
-              </p>
-            )}
+            {!picked &&
+              searching &&
+              searchResults.length === 0 &&
+              name.trim().length >= 2 && (
+                <p className="absolute left-[16px] top-full mt-[6px] font-montserrat text-[#848484] text-[11px]">
+                  Searching…
+                </p>
+              )}
           </div>
 
           {!contactHidden && (
@@ -487,48 +569,135 @@ export default function AddMemberForm({
             disabled={!canSubmit}
             className="w-full bg-primary-orange text-white rounded-full py-[12px] font-montserrat font-semibold text-[14px] hover:opacity-90 transition-opacity disabled:opacity-60"
           >
-            {saving ? "Saving…" : submitLabel}
+            {submitting ? "Saving…" : submitLabel}
           </button>
         </div>
+      </div>
+
+      {cropFile && (
+        <CoverCropModal
+          file={cropFile}
+          shape="circle"
+          onCancel={() => setCropFile(null)}
+          onConfirm={handleCropConfirm}
+        />
+      )}
+    </div>
+  );
+}
+
+function PhotoPicker({
+  photo,
+  onPick,
+  onClear,
+  pickedProfilePicture,
+  firstName,
+}: {
+  photo: PhotoState;
+  onPick: () => void;
+  onClear: () => void;
+  pickedProfilePicture: string | null;
+  firstName: string;
+}) {
+  const src =
+    photo.kind === "uploaded" || photo.kind === "uploading"
+      ? photo.preview
+      : photo.kind === "existing"
+        ? photo.url
+        : pickedProfilePicture;
+
+  return (
+    <div className="flex items-center justify-center my-[12px]">
+      <div className="relative">
+        <button
+          type="button"
+          onClick={onPick}
+          aria-label="Upload photo"
+          className="w-[88px] h-[88px] rounded-full bg-[#EDEDED] flex items-center justify-center overflow-hidden hover:bg-[#E3E3E3] transition-colors"
+        >
+          {src ? (
+            <Avatar
+              user={{ firstName, profilePicture: src }}
+              size={88}
+              className="!w-full !h-full"
+            />
+          ) : (
+            <CameraGlyph />
+          )}
+          {photo.kind === "uploading" && (
+            <span className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center">
+              <span className="w-[22px] h-[22px] border-[2.5px] border-white/40 border-t-white rounded-full animate-spin" />
+            </span>
+          )}
+        </button>
+        {(photo.kind === "existing" || photo.kind === "uploaded") && (
+          <button
+            type="button"
+            onClick={onClear}
+            aria-label="Remove photo"
+            className="absolute -top-[2px] -right-[2px] w-[24px] h-[24px] rounded-full bg-white border border-black/10 text-[#2C2C2C] flex items-center justify-center shadow-sm hover:bg-[#F3F3F3]"
+          >
+            <CloseIcon width={10} height={10} />
+          </button>
+        )}
       </div>
     </div>
   );
 }
 
-function handleError(err: unknown) {
-  if (err instanceof ApiError) {
-    const code = err.code || "";
-    if (code === "DUPLICATE_PERSON") {
-      toast.error("That name and relationship already exist in your tree.");
-      return;
-    }
-    if (code === "NOT_PERSON_OWNER") {
-      toast.error("That person isn't in your tree anymore.");
-      return;
-    }
-    if (code === "ALREADY_CLAIMED") {
-      toast.error("They're already on Epoch Lag.");
-      return;
-    }
-    if (code === "CANNOT_INVITE_SELF") {
-      toast.error("You can't invite yourself.");
-      return;
-    }
-    if (code === "USER_ALREADY_IN_TREE") {
-      toast.error(
-        err.message || "Someone in your tree is already linked to that account.",
-      );
-      return;
-    }
-    toast.error(err.message || "Something went wrong. Please try again.");
+function CameraGlyph() {
+  return (
+    <svg width={28} height={28} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M4 8a2 2 0 0 1 2-2h2l1.2-1.6a1 1 0 0 1 .8-.4h4a1 1 0 0 1 .8.4L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z"
+        stroke="#848484"
+        strokeWidth={1.6}
+      />
+      <circle cx={12} cy={13} r={3.3} stroke="#848484" strokeWidth={1.6} />
+    </svg>
+  );
+}
+
+function isMe(relativeTo: { _id: string; name: string }): boolean {
+  // The parent passes name: "You" when adding relative to Me.
+  return relativeTo.name === "You" || relativeTo.name === "Me";
+}
+
+// ---------- Error mapping (shared with the node card) ----------
+
+export function handleFamilyError(err: unknown): void {
+  if (!(err instanceof ApiError)) {
+    toast.error("Something went wrong. Please try again.");
     return;
   }
-  toast.error("Something went wrong. Please try again.");
+  const code = err.code || "";
+  const map: Record<string, string> = {
+    PARENTS_FULL: "This person already has two parents linked.",
+    ALREADY_HAS_PARENTS:
+      "Adding this link would give them more than two parents.",
+    INVALID_LINK: "That link isn't allowed.",
+    PERSON_NOT_FOUND: "That person isn't in your tree anymore.",
+    SELF_ROW: "You can't do that to yourself.",
+    NOT_PERSON_OWNER: "That person isn't in your tree anymore.",
+    DUPLICATE_PERSON: "That person is already in your tree.",
+    CANNOT_INVITE_SELF: "You can't invite yourself.",
+    USER_ALREADY_IN_TREE:
+      err.message || "Someone in your tree is already linked to that account.",
+    COVER_NOT_OWNED:
+      "Something went wrong with your photo. Please upload it again.",
+    COVER_NOT_FOUND:
+      "Something went wrong with your photo. Please upload it again.",
+    COVER_INVALID:
+      "That photo couldn't be used. Try a different image.",
+    COVER_VERIFY_FAILED:
+      "We couldn't verify your photo upload. Please try again.",
+  };
+  const copy = map[code] || err.message || "Something went wrong. Please try again.";
+  toast.error(copy);
 }
 
 async function shareInviteToken(token: string) {
-  // Token is a SECRET — only surfaces here, in the share sheet message.
-  // Never log it, never send it to analytics or crash reports.
+  // Token is a SECRET — never log, never send to analytics.
   const url = `https://epochlag.com/family-invite/${token}`;
   const text = `Join me on Epoch Lag so I can add you to my Family Tree. ${url}`;
   const navAny = typeof navigator !== "undefined" ? navigator : null;

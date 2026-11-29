@@ -25,14 +25,9 @@ import {
 } from "../../../../lib/circle/api";
 import AddMemberForm from "./AddMemberForm";
 import NodeActionCard from "./NodeActionCard";
-import TreeConnector from "./TreeConnector";
+import GenderSheet from "./GenderSheet";
+import GraphRowConnector from "./GraphRowConnector";
 import { NODE_GAP, NODE_SIZE, NODE_SLOT_W } from "./treeConstants";
-
-function indexOfSlug(list: FamilyTreePerson[], slug: string): number {
-  return list.findIndex(
-    (p) => (p.relationshipSlug || "").toLowerCase() === slug,
-  );
-}
 
 type Props = {
   people: FamilyTreePerson[];
@@ -131,9 +126,18 @@ export default function FamilyTreeView({ people, graph, currentUser }: Props) {
   }
 
   function openNode(p: FamilyTreePerson) {
-    if (p.isMe) return;
+    // Tapping Me opens the Add form directly — gender is captured via the
+    // banner / sheet, not the node card.
+    if (p.isMe) {
+      openAddFromHeader();
+      return;
+    }
     setCardPerson(p);
   }
+
+  const [genderSheetOpen, setGenderSheetOpen] = useState(false);
+  const needsGender =
+    !!localGraph?.meId && (localGraph?.me?.gender ?? null) === null;
 
   const anyTree =
     rows.grandparents.length > 0 ||
@@ -147,41 +151,6 @@ export default function FamilyTreeView({ people, graph, currentUser }: Props) {
   const hasChildren = rows.children.length > 0;
   const hasGrandchildren = rows.grandchildren.length > 0;
 
-  // Row 1→2 (Parents → Me) — fractional anchor between mother and father.
-  const momI = indexOfSlug(rows.parents, "mother");
-  const dadI = indexOfSlug(rows.parents, "father");
-  const parents12Anchor =
-    momI !== -1 && dadI !== -1
-      ? (momI + dadI) / 2
-      : momI !== -1
-        ? momI
-        : dadI !== -1
-          ? dadI
-          : undefined;
-
-  // Row 2→3 (Me row → Children) — anchor between Me and Spouse, and the fork
-  // only reaches son/daughter indexes. Nieces/nephews share the row but
-  // belong to a sibling's branch so they skip the drop.
-  const meI = rows.self.findIndex((n) => n.isMe);
-  const spouseI = rows.self.findIndex((n) => {
-    const s = (n.relationshipSlug || "").toLowerCase();
-    return s === "spouse" || s === "partner";
-  });
-  const self23Anchor =
-    meI !== -1 && spouseI !== -1
-      ? (meI + spouseI) / 2
-      : meI !== -1
-        ? meI
-        : undefined;
-  const kidsStart = rows.children.findIndex((p) => {
-    const s = (p.relationshipSlug || "").toLowerCase();
-    return s === "son" || s === "daughter";
-  });
-  const kidsIndexes =
-    kidsStart === -1
-      ? []
-      : rows.children.map((_, i) => i).filter((i) => i >= kidsStart);
-
   const tree = anyTree ? (
     <div className="flex flex-col items-center">
       <p className="font-montserrat text-[#848484] text-[12px] md:text-[13px] mb-[12px]">
@@ -193,9 +162,9 @@ export default function FamilyTreeView({ people, graph, currentUser }: Props) {
         </Bucket>
       )}
       {hasGrand && hasParents && (
-        <TreeConnector
-          parentCount={rows.grandparents.length}
-          childCount={rows.parents.length}
+        <GraphRowConnector
+          parents={rows.grandparents}
+          children={rows.parents}
         />
       )}
       {hasParents && (
@@ -204,22 +173,13 @@ export default function FamilyTreeView({ people, graph, currentUser }: Props) {
         </PlainRow>
       )}
       {hasParents && (
-        <TreeConnector
-          parentCount={rows.parents.length}
-          childCount={1}
-          parentAnchorIndex={parents12Anchor}
-        />
+        <GraphRowConnector parents={rows.parents} children={rows.self} />
       )}
       <Bucket>
         <Row people={rows.self} overrideMe={me} onPick={openNode} />
       </Bucket>
-      {hasChildren && kidsIndexes.length > 0 && (
-        <TreeConnector
-          parentCount={rows.self.length}
-          childCount={rows.children.length}
-          parentAnchorIndex={self23Anchor}
-          connectableChildIndexes={kidsIndexes}
-        />
+      {hasChildren && (
+        <GraphRowConnector parents={rows.self} children={rows.children} />
       )}
       {hasChildren && (
         <PlainRow>
@@ -227,9 +187,9 @@ export default function FamilyTreeView({ people, graph, currentUser }: Props) {
         </PlainRow>
       )}
       {hasChildren && hasGrandchildren && (
-        <TreeConnector
-          parentCount={rows.children.length}
-          childCount={rows.grandchildren.length}
+        <GraphRowConnector
+          parents={rows.children}
+          children={rows.grandchildren}
         />
       )}
       {hasGrandchildren && (
@@ -245,11 +205,27 @@ export default function FamilyTreeView({ people, graph, currentUser }: Props) {
   return (
     <div className="flex flex-col items-center">
       {anyTree && (
-        <div className="w-full flex justify-end mb-[12px]">
+        <div className="w-full flex items-center justify-between gap-[12px] mb-[12px]">
+          {needsGender ? (
+            <button
+              type="button"
+              onClick={() => setGenderSheetOpen(true)}
+              className="flex-1 flex items-center justify-between gap-[12px] bg-[#FCE1BE] hover:bg-[#F7D5A6] transition-colors rounded-full pl-[16px] pr-[6px] py-[6px]"
+            >
+              <span className="font-montserrat text-[#2C2C2C] text-[13px]">
+                What&rsquo;s your gender?
+              </span>
+              <span className="inline-flex items-center justify-center bg-white text-[#2C2C2C] rounded-full px-[12px] py-[6px] font-montserrat font-semibold text-[12px]">
+                Set
+              </span>
+            </button>
+          ) : (
+            <span aria-hidden />
+          )}
           <button
             type="button"
             onClick={openAddFromHeader}
-            className="inline-flex items-center gap-[6px] rounded-full bg-primary-orange text-white px-[14px] py-[8px] font-montserrat text-[13px] hover:opacity-90"
+            className="shrink-0 inline-flex items-center gap-[6px] rounded-full bg-primary-orange text-white px-[14px] py-[8px] font-montserrat text-[13px] hover:opacity-90"
           >
             <span aria-hidden className="text-[16px] leading-none">+</span>
             Add family member
@@ -323,6 +299,15 @@ export default function FamilyTreeView({ people, graph, currentUser }: Props) {
         onClose={() =>
           setAddForm({ open: false, initial: null, relativeTo: null })
         }
+        onSaved={() => {
+          refetchTree();
+        }}
+      />
+
+      <GenderSheet
+        open={genderSheetOpen}
+        meId={localGraph?.meId ?? null}
+        onClose={() => setGenderSheetOpen(false)}
         onSaved={() => {
           refetchTree();
         }}

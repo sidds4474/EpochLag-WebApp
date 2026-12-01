@@ -154,16 +154,19 @@ export default function LagsAllPage() {
 
   useEffect(() => {
     if (!hasMore || page === 0) return;
-    const root = scrollRef.current;
     const sentinel = sentinelRef.current;
-    if (!root || !sentinel) return;
+    if (!sentinel) return;
+    // `root: null` = document viewport. We used to pass the Lags-owned
+    // scroll container, but Lags now delegates scrolling to <main> so
+    // the sentinel's visibility against the viewport is the right
+    // trigger for infinite scroll.
     const obs = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting) && !loading) {
           loadPage(page + 1);
         }
       },
-      { root, rootMargin: "300px 0px 300px 0px" }
+      { rootMargin: "300px 0px 300px 0px" }
     );
     obs.observe(sentinel);
     return () => obs.disconnect();
@@ -373,10 +376,17 @@ export default function LagsAllPage() {
     filters.mode !== "recent";
 
   return (
-    <div className="flex flex-col h-full min-h-0">
+    // Single-scroll-parent pattern: <main> owns the scroll. Lags used
+    // to have its own overflow-y-auto h-full container, which stopped
+    // at main's visible height — leaving main's pb-[80px] (reserved
+    // for the fixed BottomTabBar) visible as a cream strip below the
+    // list on mobile. Dropping the inner scroll lets Lags fill main
+    // naturally; main's reserved padding sits outside Lags and is
+    // covered by the tab bar.
+    <div className="min-h-full">
       <div
         ref={scrollRef}
-        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-0 md:px-[24px] pt-[8px] pb-[28px] scrollbar-hide"
+        className="px-0 md:px-[24px] pt-[8px] pb-[28px]"
       >
         {showMediaStrip && (
           <div className={showStoryGrid ? "mb-[24px]" : ""}>

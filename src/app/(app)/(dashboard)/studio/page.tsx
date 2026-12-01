@@ -54,8 +54,15 @@ export default function StudioPage() {
   const bio = user?.bio ?? null;
 
   return (
-    <div className="h-full flex flex-col min-h-0 overflow-y-auto bg-[#f3f1eb]">
-      <div className="px-[16px] md:px-[24px] lg:px-[40px] pt-[16px] md:pt-[24px] pb-[100px] md:pb-[48px] max-w-[1400px] mx-auto w-full">
+    // Single-scroll-parent pattern: let <main> own the scroll. Studio
+    // used to be its own overflow-y-auto + h-full container, which
+    // meant Studio only reached <main>'s visible height — leaving
+    // main's pb-[80px] (reserved for the fixed BottomTabBar) visible
+    // as a cream strip below Studio. Making Studio non-scrolling lets
+    // the content extend naturally, main's reserved padding sits
+    // outside Studio, and the tab bar sits on top of it without a gap.
+    <div className="min-h-full bg-[#F3F1EB]">
+      <div className="px-[16px] md:px-[24px] lg:px-[40px] pt-[16px] md:pt-[24px] pb-[24px] md:pb-[48px] max-w-[1400px] mx-auto w-full">
         {/* Page title row: back + "Studio" title (left), settings gear (right) */}
         <div className="flex items-center justify-between mb-[16px] md:mb-[20px]">
           <div className="flex items-center gap-[12px]">

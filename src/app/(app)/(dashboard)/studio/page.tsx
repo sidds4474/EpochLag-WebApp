@@ -17,7 +17,6 @@ import {
   CalendarIcon,
 } from "../icons";
 import AvatarUploadModal from "./AvatarUploadModal";
-import CoverPickerModal from "./CoverPickerModal";
 
 // Studio is now a profile hub: hero (cover + avatar + name + meta + bio)
 // followed by two sand-colored navigation cards that link out to the
@@ -28,7 +27,6 @@ export default function StudioPage() {
   const router = useRouter();
   const { user, updateUser } = useAuth();
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
-  const [coverModalOpen, setCoverModalOpen] = useState(false);
 
   // Silent profile refresh on mount so the hero's name / bio / cover
   // stay current without waiting for AuthProvider's cache to expire.
@@ -87,13 +85,14 @@ export default function StudioPage() {
           </Link>
         </div>
 
-        {/* Hero: cover banner with avatar overlapping bottom-left */}
+        {/* Hero: cover banner with avatar overlapping bottom-left. The
+            cover is display-only here — the Choose Cover modal lives on
+            the Edit Profile screen, so tapping the banner from Studio is
+            intentionally inert. */}
         <div className="relative">
-          <button
-            type="button"
-            onClick={() => setCoverModalOpen(true)}
-            aria-label="Change cover"
-            className="cursor-pointer relative w-full aspect-[16/6] md:aspect-[1056/212] rounded-[18px] overflow-hidden bg-gradient-to-br from-[#f2a45c] via-[#e18248] to-[#4a2a2f] hover:brightness-95 transition-[filter]"
+          <div
+            aria-hidden
+            className="relative w-full aspect-[16/6] md:aspect-[1056/212] rounded-[18px] overflow-hidden bg-gradient-to-br from-[#f2a45c] via-[#e18248] to-[#4a2a2f]"
           >
             {cover && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -103,7 +102,7 @@ export default function StudioPage() {
                 className="absolute inset-0 w-full h-full object-cover"
               />
             )}
-          </button>
+          </div>
 
           {/* Avatar — overlaps cover bottom-left on md+, centered on mobile */}
           <div className="absolute left-1/2 -translate-x-1/2 md:left-[38px] md:translate-x-0 -bottom-[46px] md:-bottom-[62px]">
@@ -227,10 +226,6 @@ export default function StudioPage() {
       <AvatarUploadModal
         open={avatarModalOpen}
         onClose={() => setAvatarModalOpen(false)}
-      />
-      <CoverPickerModal
-        open={coverModalOpen}
-        onClose={() => setCoverModalOpen(false)}
       />
     </div>
   );

@@ -106,7 +106,7 @@ export default function MomentsPage() {
   }, [allMoments, selectedDay]);
 
   return (
-    <div className="h-full min-h-0 flex flex-col overflow-y-auto bg-[#f3f1eb]">
+    <div className="min-h-full bg-[#f3f1eb]">
       <div className="px-[12px] md:px-[24px] lg:px-[32px] pt-[16px] pb-[24px] md:pb-[40px] max-w-[1400px] mx-auto w-full">
         {/* Header row: back + Moments title + help, then Add Moment on the right */}
         <div className="flex items-center justify-between gap-[16px] mb-[20px]">

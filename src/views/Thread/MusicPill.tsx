@@ -108,7 +108,7 @@ export default function MusicPill({ music }: { music: Music | null }) {
       onClick={toggle}
       disabled={disabled}
       aria-label={isPlaying ? `Pause ${trackName}` : `Play ${trackName}`}
-      className="cursor-pointer inline-flex items-center gap-[8px] bg-[#ededed] rounded-full pl-[4px] pr-[10px] py-[4px] max-w-[220px] hover:bg-[#e3e3e3] transition-colors disabled:cursor-not-allowed disabled:opacity-70"
+      className="cursor-pointer inline-flex items-center gap-[8px] bg-white rounded-full pl-[4px] pr-[10px] py-[4px] max-w-[220px] hover:bg-[#F6F4EE] transition-colors disabled:cursor-not-allowed disabled:opacity-70 shadow-[0_1px_3px_rgba(0,0,0,0.06)]"
     >
       <span className="shrink-0 w-[24px] h-[24px] rounded-[6px] bg-primary-orange/15 overflow-hidden flex items-center justify-center text-primary-orange">
         {artworkUrl ? (

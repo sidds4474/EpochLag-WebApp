@@ -1,6 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
+import Link from "next/link";
+import { BellIcon } from "../icons";
+import { useNotifications } from "../notifications/useNotifications";
 
 // Images live in /public/home/homescreen/ so Turbopack serves them as
 // static files; keeps HMR happy and avoids import resolution issues
@@ -54,6 +57,10 @@ type Props = {
 
 export default function HeroBanner({ firstName }: Props) {
   const name = (firstName || "").trim() || "there";
+  // Only used to drive the unread dot on the mobile bell. Desktop /
+  // tablet still have the global <Header>'s NotificationsBell so we
+  // don't want to render a second shell up there.
+  const { hasUnread } = useNotifications();
 
   const { greeting, image } = useMemo(() => {
     const now = new Date();
@@ -83,6 +90,23 @@ export default function HeroBanner({ firstName }: Props) {
         }}
         aria-hidden="true"
       />
+      {/* Mobile notifications bell — hero-only, lays white over the
+          cover's top-right. The global <Header>'s bell renders for
+          md+ via `hidden md:flex` on the header itself, so we gate
+          this one `md:hidden` to avoid double-render. Route-only
+          (no popover) since there's no desktop-shaped slot for the
+          dropdown on a narrow viewport. */}
+      <Link
+        href="/notifications"
+        aria-label={`Notifications${hasUnread ? ", unread" : ""}`}
+        className="md:hidden absolute top-[14px] right-[14px] z-10 w-[36px] h-[36px] rounded-full flex items-center justify-center text-white hover:bg-white/15 transition-colors"
+      >
+        <BellIcon width={22} height={22} />
+        {hasUnread && (
+          <span className="absolute top-[8px] right-[8px] w-[8px] h-[8px] rounded-full bg-[#e53e3e] ring-2 ring-white/90" />
+        )}
+      </Link>
+
       <div className="relative h-full flex flex-col justify-end px-[20px] sm:px-[28px] md:px-[36px] pb-[18px] sm:pb-[20px] md:pb-[24px]">
         <p className="font-montserrat text-white text-[9px] sm:text-[10px] font-semibold tracking-[0.14em] uppercase">
           Your Memories, Together

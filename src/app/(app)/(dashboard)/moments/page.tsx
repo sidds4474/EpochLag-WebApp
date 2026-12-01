@@ -108,7 +108,7 @@ export default function MomentsPage() {
   return (
     <div className="min-h-full bg-[#f3f1eb]">
       <div className="px-[12px] md:px-[24px] lg:px-[32px] pt-[16px] pb-[24px] md:pb-[40px] max-w-[1400px] mx-auto w-full">
-        {/* Header row: back + Moments title + help, then Add Moment on the right */}
+        {/* Header row: back + Moments title, then Add Moment on the right */}
         <div className="flex items-center justify-between gap-[16px] mb-[20px]">
           <div className="flex items-center gap-[12px]">
             <button
@@ -122,7 +122,6 @@ export default function MomentsPage() {
             <h1 className="font-ivy font-normal text-[#232323] text-[26px] md:text-[32px] leading-[1.15]">
               Moments
             </h1>
-            <HelpCircleIcon />
           </div>
 
           <Link
@@ -278,21 +277,6 @@ export default function MomentsPage() {
         />
       </div>
     </div>
-  );
-}
-
-function HelpCircleIcon() {
-  return (
-    <svg width={22} height={22} viewBox="0 0 24 24" fill="none" aria-hidden>
-      <circle cx="12" cy="12" r="9.25" stroke="#2c2c2c" strokeWidth={1.5} />
-      <path
-        d="M9.5 9.25a2.5 2.5 0 015 0c0 1.25-1 1.75-2 2.5-.75.5-.75 1.5-.75 1.5"
-        stroke="#2c2c2c"
-        strokeWidth={1.5}
-        strokeLinecap="round"
-      />
-      <circle cx="12" cy="17" r="0.85" fill="#2c2c2c" />
-    </svg>
   );
 }
 

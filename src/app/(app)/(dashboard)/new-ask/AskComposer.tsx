@@ -539,6 +539,12 @@ export default function AskComposer({
             lastName: user?.lastName ?? null,
             profilePicture: user?.profilePicture ?? null,
           },
+          // Local blob URL — playable immediately after record. Cloudinary
+          // upload runs in the background via voiceInFlightRef; the preview
+          // doesn't wait for publicId.
+          voice: voiceUri
+            ? { url: voiceUri, duration: voiceDuration }
+            : null,
         },
         participants: [],
       },

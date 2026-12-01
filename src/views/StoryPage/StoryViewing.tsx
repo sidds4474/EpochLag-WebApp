@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import AudioPlayer from '@/components/audio/AudioPlayer';
 import CommentsSheet from './CommentsSheet';
 import MediaViewer from './MediaViewer';
 import { videoThumbnailUrl } from './HlsVideo';
@@ -288,117 +289,6 @@ export default function StoryViewing({
       />
     </div>
   );
-}
-
-// Static waveform decoration — pseudo-random heights.
-// A real amplitude analysis could replace this later.
-const WAVEFORM_HEIGHTS = Array.from({ length: 60 }, (_, i) =>
-  Math.round(8 + Math.abs(Math.sin(i * 0.7) + Math.cos(i * 0.4)) * 12)
-);
-
-function AudioPlayer({ src }: { src: string }) {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    const onTime = () => setCurrentTime(audio.currentTime);
-    const onMeta = () => setDuration(audio.duration || 0);
-    const onEnd = () => setIsPlaying(false);
-    audio.addEventListener('timeupdate', onTime);
-    audio.addEventListener('loadedmetadata', onMeta);
-    audio.addEventListener('ended', onEnd);
-    return () => {
-      audio.removeEventListener('timeupdate', onTime);
-      audio.removeEventListener('loadedmetadata', onMeta);
-      audio.removeEventListener('ended', onEnd);
-    };
-  }, []);
-
-  const togglePlay = () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (isPlaying) {
-      audio.pause();
-      setIsPlaying(false);
-    } else {
-      audio.play();
-      setIsPlaying(true);
-    }
-  };
-
-  const seek = (e: React.MouseEvent<HTMLDivElement>) => {
-    const audio = audioRef.current;
-    if (!audio || !duration) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    audio.currentTime = ratio * duration;
-  };
-
-  const progress = duration > 0 ? currentTime / duration : 0;
-  const playedBars = Math.round(progress * WAVEFORM_HEIGHTS.length);
-
-  return (
-    <div className="bg-white rounded-[16px] h-[71px] px-4 flex items-center gap-3">
-      <audio ref={audioRef} src={src} preload="metadata" />
-
-      {/* Play / Pause */}
-      <button
-        type="button"
-        onClick={togglePlay}
-        aria-label={isPlaying ? 'Pause' : 'Play'}
-        className="w-[35px] h-[35px] rounded-full bg-primary-orange text-white flex items-center justify-center flex-shrink-0 hover:opacity-90 active:opacity-80 transition-opacity"
-      >
-        {isPlaying ? (
-          <svg width={18} height={18} viewBox="0 0 24 24" fill="currentColor">
-            <rect x="6" y="4" width="4" height="16" rx="1" />
-            <rect x="14" y="4" width="4" height="16" rx="1" />
-          </svg>
-        ) : (
-          <svg width={18} height={18} viewBox="0 0 24 24" fill="currentColor">
-            <path d="M8 5v14l11-7z" />
-          </svg>
-        )}
-      </button>
-
-      {/* Waveform (click to seek) */}
-      <div
-        role="slider"
-        aria-label="Seek"
-        aria-valuemin={0}
-        aria-valuemax={duration || 0}
-        aria-valuenow={currentTime}
-        onClick={seek}
-        className="flex-1 h-full flex items-center justify-between cursor-pointer"
-      >
-        {WAVEFORM_HEIGHTS.map((h, i) => (
-          <div
-            key={i}
-            className={`w-[2px] rounded-full ${
-              i < playedBars ? 'bg-primary-orange' : 'bg-primary-blue'
-            }`}
-            style={{ height: `${h}px` }}
-          />
-        ))}
-      </div>
-
-      {/* Duration */}
-      <span className="font-plus-jakarta font-medium text-[16px] text-[#565656] tabular-nums flex-shrink-0">
-        {formatSecs(duration)}
-      </span>
-    </div>
-  );
-}
-
-function formatSecs(s: number): string {
-  if (!isFinite(s) || s < 0) return '0:00';
-  const whole = Math.floor(s);
-  const m = Math.floor(whole / 60);
-  const sec = whole % 60;
-  return `${m}:${String(sec).padStart(2, '0')}`;
 }
 
 function PlusIcon() {

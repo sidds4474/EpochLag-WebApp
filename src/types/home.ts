@@ -54,6 +54,24 @@ export type UserCard = {
   newStory?: boolean;
   promptType?: "received" | "sent" | "generated";
   cardType: "INSPO" | string;
+  // Full prompt payload BE attaches on the user-card endpoint but
+  // omits from the nested prompt in /api/stories/thread/:id (payload
+  // size optimization). PromptViewer fetches /api/user-card/:promptId
+  // as a follow-up to enrich the hero with these fields.
+  voice?: {
+    url: string;
+    duration?: number | string | null;
+    publicId?: string | null;
+  } | null;
+  dateOfStory?: string | null;
+  location?: {
+    city?: string | null;
+    country?: string | null;
+    formattedAddress?: string | null;
+    placeId?: string | null;
+    lat?: number | null;
+    lng?: number | null;
+  } | null;
   isSent?: boolean;
   isReceived?: boolean;
   isGenerated?: boolean;
@@ -153,6 +171,14 @@ export type Thread = {
     isTitleAvailable?: boolean;
     note?: string | null;
     author?: ThreadPromptAuthor | null;
+    // Mobile-parity voice attachment. BE returns `voice.duration` in
+    // seconds (occasionally as a stringified number — VoicePill handles
+    // both). Absent on text-only prompts.
+    voice?: {
+      url: string;
+      duration?: number | string | null;
+      publicId?: string | null;
+    } | null;
   };
   participants?: ThreadParticipant[];
   isPrivate?: boolean;

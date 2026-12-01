@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-hot-toast";
 import Avatar from "../../components/Avatar";
+import AudioPlayer from "../../components/audio/AudioPlayer";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -25,7 +26,7 @@ import {
 } from "../../app/(app)/(dashboard)/icons";
 import SendToDrawer from "../../components/share/SendToDrawer";
 import { createAndShareFromDockingCard } from "../../lib/create/api";
-import { seedUserCard } from "../../lib/home/api";
+import { fetchUserCard, seedUserCard } from "../../lib/home/api";
 import { ApiError } from "../../lib/api/client";
 import type {
   Story,
@@ -78,6 +79,45 @@ export default function PromptViewer({
   const promptAuthorName = fullName(promptAuthor);
   const promptTitle = (prompt?.content || prompt?.title || "").trim();
   const promptCover = prompt?.imageUrl || null;
+
+  // BE truncates `voice` (and a few other fields) from the nested
+  // prompt in /api/stories/thread/:id for payload size. Mobile parity:
+  // fire a secondary GET /api/user-card/:promptId and merge voice +
+  // note + dateOfStory + location into the hero. We only track voice
+  // in state for now — the other three are the next-pass follow-up.
+  const [enrichedVoice, setEnrichedVoice] = useState<
+    { url: string; duration?: number | string | null } | null
+  >(null);
+  useEffect(() => {
+    // Preview mode synthesizes a prompt locally (_id = "preview") and
+    // doesn't correspond to a real user-card — skip the enrichment.
+    if (preview) return;
+    const promptId = prompt?._id;
+    if (!promptId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const card = await fetchUserCard(promptId);
+        if (cancelled) return;
+        if (card.voice && card.voice.url) {
+          setEnrichedVoice({
+            url: card.voice.url,
+            duration: card.voice.duration ?? null,
+          });
+        }
+      } catch {
+        // Non-fatal — thread still renders without voice. BE returns
+        // 404 for docking-station cards; that's expected, not an error.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [preview, prompt?._id]);
+
+  const promptVoiceUrl = enrichedVoice?.url ?? prompt?.voice?.url ?? null;
+  const promptVoiceDuration =
+    enrichedVoice?.duration ?? prompt?.voice?.duration ?? null;
   const hasNote = Boolean(prompt?.note && prompt.note.trim());
   const noteAuthorFirst = (promptAuthorName || "").split(" ")[0] || "Note";
   // Read-note popover — matches ThreadViewer's pattern: toggle on click,
@@ -246,6 +286,20 @@ export default function PromptViewer({
         <h1 className="mt-[24px] md:mt-[28px] font-ivy font-normal text-[#2C2C2C] text-[28px] sm:text-[32px] md:text-[36px] leading-[1.15] max-w-[640px]">
           {promptTitle}
         </h1>
+      )}
+
+      {/* Voice pill — mobile parity. Renders between the title and the
+          cover so voice-only prompts (no title) still get a playable
+          surface. Source works for both the sender's preview (local
+          blob URL staged by AskComposer) and the recipient view
+          (Cloudinary URL supplied by BE as prompt.voice.url). */}
+      {promptVoiceUrl && (
+        <div className="mt-[20px] md:mt-[24px] max-w-[460px]">
+          <AudioPlayer
+            src={promptVoiceUrl}
+            initialDuration={promptVoiceDuration}
+          />
+        </div>
       )}
 
       {/* Two-column grid at md+: polaroid left, responders right */}

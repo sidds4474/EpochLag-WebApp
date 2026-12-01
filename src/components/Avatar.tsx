@@ -68,6 +68,14 @@ export default function Avatar({
   const color = colorForName(firstName);
   const showImg = hasProfilePicture(profilePicture) && !imgError;
 
+  // The letter + <img> both size themselves off the ACTUAL rendered
+  // width via container queries (`40cqi`, `100%`), not the `size` prop.
+  // Call sites that stretch Avatar past its `size` using `!w-full !h-full`
+  // (e.g. RingView's ring nodes) would otherwise show the initial /
+  // photo cropped into the lower-right of the circle because the inner
+  // img was still `size × size` pixels inside a larger parent. One
+  // Avatar now renders correctly regardless of whether its outer box
+  // matches `size` or gets stretched by its caller.
   return (
     <div
       className={className}
@@ -82,15 +90,25 @@ export default function Avatar({
         alignItems: "center",
         justifyContent: "center",
         fontWeight: 600,
-        fontSize: Math.max(10, Math.round(size * 0.4)),
         lineHeight: 1,
         userSelect: "none",
         flexShrink: 0,
         overflow: "hidden",
+        containerType: "inline-size",
       }}
       aria-label={firstName ?? undefined}
     >
-      {initial}
+      <span
+        style={{
+          fontSize: "40cqi",
+          lineHeight: 1,
+          // Keep a minimum legible size for the rare case when a caller
+          // renders Avatar at a very small size (e.g. 20px chip).
+          minWidth: 0,
+        }}
+      >
+        {initial}
+      </span>
       {showImg && (
         // Plain img (user-uploaded Cloudinary content; next/image would need
         // explicit sizes). alt="" — the name is on the container's aria-label,
@@ -99,14 +117,12 @@ export default function Avatar({
         <img
           src={bustUrl(profilePicture as string, version)}
           alt=""
-          width={size}
-          height={size}
           onError={() => setImgError(true)}
           style={{
             position: "absolute",
             inset: 0,
-            width: size,
-            height: size,
+            width: "100%",
+            height: "100%",
             borderRadius: rounded,
             objectFit: "cover",
           }}

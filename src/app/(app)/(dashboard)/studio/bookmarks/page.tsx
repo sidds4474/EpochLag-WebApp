@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LibraryThread } from "../../../../../lib/library/api";
+import { cardToThread as baseCardToThread } from "../../../../../lib/library/cardToThread";
 import { fetchStudioCards } from "../../../../../lib/studio/api";
 import type { UserCard } from "../../../../../types/home";
 import { ChevronLeftIcon } from "../../icons";
@@ -11,36 +12,12 @@ import StoryRowSkeleton from "../../lags/StoryRowSkeleton";
 
 const PAGE_SIZE = 10;
 
-// A bookmarked prompt card maps to the fields StoryRow renders out of a
-// LibraryThread: use the card id as the row's thread id (so the /thread/:id
-// link still resolves via the prompt viewer), wire the card's image/title/
-// content through promptCard, and surface the author as the single person
-// on the row.
+// Reuse the shared UserCard → LibraryThread adapter so the Bookmarks
+// avatar stack stays in lockstep with Interactions (author + shareWith
+// deduped). Pin `isBookmarked: true` because every row on this tab is,
+// by definition, a bookmark — regardless of what the card payload says.
 function cardToThread(card: UserCard): LibraryThread {
-  return {
-    _id: card._id,
-    promptCard: {
-      _id: card._id,
-      title: card.title,
-      content: card.content,
-      imageUrl: card.imageUrl,
-    },
-    latestStory: null,
-    people: card.author
-      ? [
-          {
-            _id: card.author._id,
-            firstName: card.author.firstName,
-            lastName: card.author.lastName,
-            profilePicture: card.author.profilePicture,
-          },
-        ]
-      : [],
-    totalPeople: card.author ? 1 : 0,
-    isBookmarked: true,
-    displayDate: card.createdAt,
-    latestActivity: card.updatedAt ?? card.createdAt,
-  };
+  return { ...baseCardToThread(card), isBookmarked: true };
 }
 
 export default function StudioBookmarksPage() {

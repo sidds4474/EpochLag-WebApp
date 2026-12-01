@@ -322,7 +322,7 @@ function HeroBanner({
   );
 
   return (
-    <div className="mt-[16px] md:mt-[20px]">
+    <div className="md:mt-[20px]">
       {/* Mobile — only mounted below md breakpoint. Rendering both mobile
           + desktop at once caused each OptionsMenu to compete over the same
           click-outside listener and swallow item taps. */}
@@ -481,7 +481,7 @@ function AvatarStack({
         </span>
       ))}
       {overflow > 0 && (
-        <span className="w-[42px] h-[42px] md:w-[46px] md:h-[46px] -ml-[14px] md:-ml-[16px] rounded-full ring-[3px] md:ring-4 ring-white bg-[#848484] text-white font-montserrat text-[13px] flex items-center justify-center">
+        <span className="w-[42px] h-[42px] md:w-[46px] md:h-[46px] -ml-[14px] md:-ml-[16px] rounded-full ring-[3px] md:ring-4 ring-white bg-white text-[#2C2C2C] font-montserrat text-[13px] flex items-center justify-center">
           +{overflow}
         </span>
       )}

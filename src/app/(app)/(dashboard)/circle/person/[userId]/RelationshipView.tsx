@@ -235,7 +235,7 @@ function HeroBanner({
   );
 
   return (
-    <div className="mt-[16px] md:mt-[20px]">
+    <div className="md:mt-[20px]">
       {/* ---------- Mobile layout ---------- */}
       <div className="md:hidden relative">
         {/* Cover image/gradient is clipped only on the bottom corners so

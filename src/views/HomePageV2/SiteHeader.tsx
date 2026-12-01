@@ -36,6 +36,7 @@ export default function SiteHeader() {
             />
           </a>
           <div className="nav-links">
+            <a href="/focus-groups">Focus Groups</a>
             <a href="/newsletters">Newsletter</a>
             <a href="/contact">Contact Us</a>
             <a
@@ -91,6 +92,7 @@ export default function SiteHeader() {
             </svg>
           </button>
           <nav aria-label="Mobile">
+            <a href="/focus-groups">Focus Groups</a>
             <a href="/onboarding/welcome">Login</a>
             <a href="/newsletters">Newsletter</a>
             <a href="/contact">Contact</a>

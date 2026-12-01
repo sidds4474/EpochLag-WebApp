@@ -92,27 +92,29 @@ export default function EditCoverPage() {
   }
 
   return (
-    <div className="h-full flex flex-col min-h-0 overflow-y-auto bg-white">
-      <div className="px-[16px] md:px-[24px] lg:px-[40px] pt-[16px] md:pt-[20px] pb-[100px] md:pb-[40px] max-w-[1100px] mx-auto w-full">
+    <div className="min-h-full bg-[#F3F1EB] relative">
+      <div className="px-[16px] md:px-[24px] lg:px-[40px] pt-[16px] md:pt-[20px] pb-[96px] md:pb-[40px] max-w-[1100px] mx-auto w-full">
         <div className="flex items-center justify-between gap-[12px]">
           <div className="flex items-center gap-[10px]">
             <button
               type="button"
               onClick={() => router.back()}
               aria-label="Back"
-              className="cursor-pointer w-[36px] h-[36px] rounded-full text-primary-blue flex items-center justify-center hover:bg-black/[0.06] transition-colors"
+              className="cursor-pointer w-[36px] h-[36px] rounded-full text-[#2C2C2C] flex items-center justify-center hover:bg-black/[0.06] transition-colors"
             >
               <ChevronLeftIcon width={18} height={18} />
             </button>
-            <h1 className="font-montserrat font-bold text-primary-blue text-[22px] md:text-[28px] leading-tight">
+            <h1 className="font-ivy font-normal text-[#2C2C2C] text-[20px] md:text-[24px] leading-tight">
               Edit cover image
             </h1>
           </div>
+          {/* Desktop Save — header-right, matches the original layout.
+              Mobile uses a floating fixed button below instead. */}
           <button
             type="button"
             disabled={!selected || saving}
             onClick={handleSave}
-            className="cursor-pointer bg-primary-orange text-white rounded-full h-[40px] md:h-[44px] px-[24px] font-montserrat font-semibold text-[14px] hover:brightness-95 transition-[filter] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center min-w-[86px]"
+            className="hidden md:inline-flex cursor-pointer bg-primary-orange text-white rounded-full h-[44px] px-[32px] font-montserrat font-semibold text-[14px] hover:brightness-95 transition-[filter] disabled:opacity-40 disabled:cursor-not-allowed items-center justify-center min-w-[120px]"
           >
             {saving ? (
               <span className="w-[18px] h-[18px] rounded-full border-2 border-white/40 border-t-white animate-spin" />
@@ -173,6 +175,46 @@ export default function EditCoverPage() {
             })}
         </div>
       </div>
+
+      {/* Mobile-only floating Save — pinned above the BottomTabBar so it
+          stays reachable as the user scrolls the gradient grid. Desktop
+          keeps the Save button inline in the header above, which reads
+          as the natural action slot on the wider layout. */}
+      <div
+        className="md:hidden fixed inset-x-0 z-20 pointer-events-none"
+        style={{
+          bottom: "calc(64px + max(env(safe-area-inset-bottom), 8px))",
+        }}
+      >
+        <SaveBarInner selected={selected} saving={saving} onSave={handleSave} />
+      </div>
+    </div>
+  );
+}
+
+function SaveBarInner({
+  selected,
+  saving,
+  onSave,
+}: {
+  selected: unknown;
+  saving: boolean;
+  onSave: () => void;
+}) {
+  return (
+    <div className="max-w-[1100px] mx-auto px-[16px] md:px-[24px] lg:px-[40px] py-[12px] md:py-[16px] flex justify-end">
+      <button
+        type="button"
+        disabled={!selected || saving}
+        onClick={onSave}
+        className="pointer-events-auto cursor-pointer bg-primary-orange text-white rounded-full h-[44px] px-[32px] font-montserrat font-semibold text-[14px] hover:brightness-95 transition-[filter] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center min-w-[120px] w-full md:w-auto shadow-[0_6px_20px_rgba(239,152,73,0.35)]"
+      >
+        {saving ? (
+          <span className="w-[18px] h-[18px] rounded-full border-2 border-white/40 border-t-white animate-spin" />
+        ) : (
+          "Save"
+        )}
+      </button>
     </div>
   );
 }

@@ -261,9 +261,9 @@ export default function InspirationPage() {
   void toast; // kept for future error toasts
 
   return (
-    <div className="min-h-full bg-[#F3F1EB] px-[20px] md:px-[32px] pt-[20px] md:pt-[24px] pb-[40px] flex flex-col overflow-hidden">
+    <div className="min-h-full bg-[#F3F1EB] md:px-[32px] pt-[20px] md:pt-[24px] pb-[40px] flex flex-col overflow-hidden">
       <div className="max-w-[1120px] w-full mx-auto flex flex-col flex-1 min-h-0">
-        <div className="flex items-start justify-between gap-[16px] mb-[20px] md:mb-[28px]">
+        <div className="flex items-start justify-between gap-[16px] mb-[20px] md:mb-[28px] px-[20px] md:px-0">
           <div className="flex items-center gap-[12px]">
             <button
               type="button"
@@ -385,7 +385,7 @@ export default function InspirationPage() {
         </div>
 
         {!loading && !error && visibleCards.length > 0 && (
-          <div className="mt-[24px] flex flex-col items-center gap-[10px]">
+          <div className="mt-[24px] flex flex-col items-center gap-[10px] px-[20px] md:px-0">
             <button
               type="button"
               onClick={handleAnswer}

@@ -251,7 +251,7 @@ export default function InviteToEpochLagSheet({ open, onClose }: Props) {
         aria-label="Invite to Epoch Lag"
         aria-modal="true"
         className={`fixed z-[71] bg-white shadow-[-8px_0_32px_rgba(0,0,0,0.12)] flex flex-col transition-transform duration-300 ease-out
-          left-0 right-0 bottom-0 rounded-t-[24px] max-h-[92vh]
+          left-0 right-0 bottom-0 rounded-t-[24px] max-h-[85svh]
           md:left-auto md:right-0 md:top-0 md:bottom-0 md:rounded-t-none md:rounded-l-[24px] md:w-[460px] md:max-h-none md:h-full
           ${
             open

@@ -6,6 +6,13 @@ frontend:
         - npm ci
     build:
       commands:
+        # Amplify Console env vars reach `process.env` at build time but
+        # aren't automatically forwarded to the Next.js runtime for API
+        # routes. Writing the server-side ones into .env.production lets
+        # Next bake them into the SSR bundle so route handlers can read
+        # them via process.env.
+        - echo "CALENDLY_TOKEN=$CALENDLY_TOKEN" >> .env.production
+        - echo "CALENDLY_EVENT_SLUG=$CALENDLY_EVENT_SLUG" >> .env.production
         - npm run build
   artifacts:
     baseDirectory: .next

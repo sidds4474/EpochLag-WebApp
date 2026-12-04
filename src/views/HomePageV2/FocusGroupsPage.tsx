@@ -434,23 +434,22 @@ function ExpectCards() {
 }
 
 function BookingSection() {
-  const today = useMemo(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  }, []);
-  // Default view + selection = this month, today. If today isn't bookable
-  // Calendly's availability data will leave it disabled and the user
-  // clicks the first highlighted date.
-  const [view, setView] = useState({
-    y: today.getFullYear(),
-    m: today.getMonth(),
-  });
-  const [selected, setSelected] = useState<YMD>({
-    y: today.getFullYear(),
-    m: today.getMonth(),
-    d: today.getDate(),
-  });
+  // Hydration-safe: the server render doesn't know the viewer's current
+  // date, so we initialise `today` to `null` and populate it in a
+  // client-only effect. Until that runs the picker renders its chrome
+  // with nothing selected — no fake dates, no hydration mismatch.
+  const [today, setToday] = useState<Date | null>(null);
+  const [view, setView] = useState<{ y: number; m: number } | null>(null);
+  const [selected, setSelected] = useState<YMD | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
+
+  useEffect(() => {
+    const now = new Date();
+    const t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    setToday(t);
+    setView({ y: t.getFullYear(), m: t.getMonth() });
+    setSelected({ y: t.getFullYear(), m: t.getMonth(), d: t.getDate() });
+  }, []);
 
   // Real availability from /api/calendly/availability. Fetched on mount
   // for a 60-day window starting today, and re-fetched whenever the tab
@@ -461,6 +460,7 @@ function BookingSection() {
   // no fake data ever surfaces to the user.
   const [availability, setAvailability] = useState<Availability | null>(null);
   useEffect(() => {
+    if (!today) return;
     let cancelled = false;
     const start = dateKey(
       today.getFullYear(),
@@ -526,21 +526,24 @@ function BookingSection() {
   }, [availability]);
 
   const cells = useMemo(
-    () => buildGrid(view, today, availableDayKeys),
+    () => (view && today ? buildGrid(view, today, availableDayKeys) : []),
     [view, today, availableDayKeys],
   );
   const slots = useMemo((): AvailabilitySlot[] => {
+    if (!selected) return [];
     const k = dateKey(selected.y, selected.m, selected.d);
     return availability?.days[k] ?? [];
   }, [availability, selected]);
 
   // Reset chosen time whenever the selected date changes.
   useEffect(() => {
+    if (!selected) return;
     setChosen(null);
-  }, [selected.y, selected.m, selected.d]);
+  }, [selected?.y, selected?.m, selected?.d]);
 
   const onPrev = () => {
     setView((v) => {
+      if (!v) return v;
       let y = v.y;
       let m = v.m - 1;
       if (m < 0) {
@@ -552,6 +555,7 @@ function BookingSection() {
   };
   const onNext = () => {
     setView((v) => {
+      if (!v) return v;
       let y = v.y;
       let m = v.m + 1;
       if (m > 11) {
@@ -568,6 +572,7 @@ function BookingSection() {
   };
 
   const pickSlot = (slot: AvailabilitySlot) => {
+    if (!selected) return;
     // Our internal `chosen` stays in the same `YYYY-MM-DDTHH:MM` local
     // shape so `buildCalendlyUrl` + `toCalendlyIso` can keep their
     // existing contract. The ISO we got from the API is UTC; we convert
@@ -582,7 +587,7 @@ function BookingSection() {
   };
 
   const onGo = () => {
-    if (!chosen) return;
+    if (!chosen || !selected) return;
     const url = buildCalendlyUrl(selected, chosen);
     // Keep the CustomEvent so any future analytics / wiring can tap in,
     // then open the Calendly deep-link in a new tab so the marketing
@@ -627,7 +632,7 @@ function BookingSection() {
       if (el) el.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
     };
-  }, [syncThumb, selected.y, selected.m, selected.d]);
+  }, [syncThumb, selected?.y, selected?.m, selected?.d]);
 
   const dragStateRef = useRef<{ startY: number; startTop: number } | null>(null);
   const onThumbDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -652,7 +657,9 @@ function BookingSection() {
     dragStateRef.current = null;
   };
 
-  const timesForLabel = `Times for ${MONTHS[selected.m]} ${pad(selected.d)}, ${selected.y}`;
+  const timesForLabel = selected
+    ? `Times for ${MONTHS[selected.m]} ${pad(selected.d)}, ${selected.y}`
+    : "";
 
   return (
     <section className="fg-wrap fg-book" id="book">
@@ -689,7 +696,7 @@ function BookingSection() {
                 </svg>
               </button>
               <div className="fg-mo" aria-live="polite">
-                {MONTHS[view.m]} {view.y}
+                {view ? `${MONTHS[view.m]} ${view.y}` : " "}
               </div>
               <button
                 className="fg-cal-nav"
@@ -727,10 +734,12 @@ function BookingSection() {
                 </div>
               ))}
               {cells.map((c) => {
-                const on =
-                  c.y === selected.y &&
-                  c.m === selected.m &&
-                  c.d === selected.d;
+                const on = Boolean(
+                  selected &&
+                    c.y === selected.y &&
+                    c.m === selected.m &&
+                    c.d === selected.d,
+                );
                 return (
                   <button
                     key={c.key}
@@ -816,9 +825,11 @@ function BookingSection() {
                 aria-label="Available times"
               >
                 {slots.map((s) => {
-                  const on =
-                    chosen ===
-                    `${selected.y}-${pad(selected.m + 1)}-${pad(selected.d)}T${s.localTime}`;
+                  const on = Boolean(
+                    selected &&
+                      chosen ===
+                        `${selected.y}-${pad(selected.m + 1)}-${pad(selected.d)}T${s.localTime}`,
+                  );
                   return (
                     <button
                       key={s.isoUtc}

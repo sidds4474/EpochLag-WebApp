@@ -774,8 +774,11 @@
   margin: 38.5px -3px 0;
 }
 .hp2.focus-groups .fg-card {
-  background: var(--sand); height: 455px;
-  padding: 42px 28px 0 26px; position: relative;
+  background: var(--sand); padding: 42px 28px 36px 26px;
+  position: relative; display: flex; flex-direction: column;
+}
+.hp2.focus-groups .fg-expect .fg-intro {
+  text-align: center; margin-top: 10px;
 }
 .hp2.focus-groups .fg-card .fg-ico { position: relative; height: 34px; }
 .hp2.focus-groups .fg-card .fg-ico svg { position: absolute; }
@@ -789,10 +792,16 @@
   padding: 20px 0 22px; border-top: 1px solid var(--rule-card);
 }
 .hp2.focus-groups .fg-it:first-child { border-top: 0; padding-top: 0; }
+.hp2.focus-groups .fg-it:last-child { padding-bottom: 0; }
 .hp2.focus-groups .fg-it .fg-n { font-weight: 700; font-size: 16px; line-height: 20px; }
 .hp2.focus-groups .fg-it .fg-t { font-weight: 700; font-size: 16px; line-height: 20px; }
 .hp2.focus-groups .fg-it .fg-d { font-size: 16px; line-height: 20px; margin-top: 6px; }
-.hp2.focus-groups .fg-c3 .fg-it { margin: 0 4px 0 -4px; padding-left: 4px; }
+.hp2.focus-groups .fg-it .fg-d b { font-weight: 700; }
+.hp2.focus-groups .fg-card .fg-note {
+  margin-top: auto; padding-top: 28px;
+  font-size: 14px; line-height: 20px; color: #2C2C2C;
+}
+.hp2.focus-groups .fg-c3 .fg-it { margin: 0; padding-left: 0; }
 
 /* Booking */
 .hp2.focus-groups .fg-book { padding-top: 82.5px; overflow-x: clip; }
@@ -993,23 +1002,18 @@
 
   .hp2.focus-groups .fg-expect { padding-top: 0; }
   .hp2.focus-groups .fg-expect h2 { text-align: left; margin-top: 30px; }
+  .hp2.focus-groups .fg-expect .fg-intro { text-align: left; margin-top: 8px; }
   .hp2.focus-groups .fg-cards { display: block; margin: 25px 0 0; }
-  .hp2.focus-groups .fg-card { height: auto; margin-bottom: 18.5px; padding: 30px 23px 0 21px; }
-  .hp2.focus-groups .fg-card.fg-c2 { margin-bottom: 15.5px; }
-  .hp2.focus-groups .fg-card.fg-c1 { padding-bottom: 22.5px; }
-  .hp2.focus-groups .fg-card.fg-c2 { padding-bottom: 20.5px; }
-  .hp2.focus-groups .fg-card.fg-c3 { padding: 33.5px 23px 28px 26px; margin-bottom: 0; }
-  .hp2.focus-groups .fg-c3 h3 { margin-top: 20.5px; }
-  .hp2.focus-groups .fg-c2 .fg-it:first-child { padding-bottom: 21.5px !important; }
+  .hp2.focus-groups .fg-card { margin-bottom: 18.5px; padding: 30px 23px 26px 21px; }
+  .hp2.focus-groups .fg-card.fg-c3 { margin-bottom: 0; }
   .hp2.focus-groups .fg-items { margin: 32px 0 0 0; }
-  .hp2.focus-groups .fg-it .fg-d { margin-right: -10px; }
   .hp2.focus-groups .fg-it .fg-n { padding-left: 1px; }
-  .hp2.focus-groups .fg-c1 .fg-items { margin-left: -1px; }
-  .hp2.focus-groups .fg-c1 .fg-it { grid-template-columns: 36px 1fr; }
-  .hp2.focus-groups .fg-c2 .fg-items { margin-left: 4px; }
-  .hp2.focus-groups .fg-c2 .fg-it { grid-template-columns: 39px 1fr; }
-  .hp2.focus-groups .fg-c3 .fg-it { grid-template-columns: 43px 1fr; margin: 0; padding-left: 0; }
-  .hp2.focus-groups .fg-c3 .fg-it .fg-n { padding-left: 5px; }
+  .hp2.focus-groups .fg-it,
+  .hp2.focus-groups .fg-c1 .fg-it,
+  .hp2.focus-groups .fg-c2 .fg-it,
+  .hp2.focus-groups .fg-c3 .fg-it { grid-template-columns: 39px 1fr; }
+  .hp2.focus-groups .fg-c1 .fg-items,
+  .hp2.focus-groups .fg-c2 .fg-items { margin-left: 0; }
 
   .hp2.focus-groups .fg-book { padding-top: 32px; }
   .hp2.focus-groups .fg-book-in { padding: 0; }
@@ -1103,7 +1107,7 @@
   .hp2.focus-groups .fg-m-br { display: none; }
   .hp2.focus-groups .fg-g { white-space: nowrap; }
 
-  .hp2.focus-groups .fg-card { height: auto; min-height: 455px; padding-bottom: 36px; }
+  .hp2.focus-groups .fg-card { padding-bottom: 36px; }
 
   .hp2.focus-groups .fg-cal-row { justify-content: space-between; }
   .hp2.focus-groups .fg-cal { flex: 0 1 auto; min-width: 0; margin-left: -16.6px; }
@@ -1119,4 +1123,11 @@
     left: auto; right: clamp(24px, 6.94vw, 100px);
     width: clamp(340px, 38vw, 463.3px);
   }
+}
+
+/* Focus Groups — "N left" footnote next to real Calendly slot times. */
+.hp2.focus-groups .fg-slot-spots {
+  font-weight: 500;
+  color: #4A4A4A;
+  font-size: 13px;
 }

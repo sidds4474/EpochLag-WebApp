@@ -87,7 +87,28 @@ type DateCell = {
 
 type YMD = { y: number; m: number; d: number };
 
-function buildGrid(view: { y: number; m: number }, today: Date): DateCell[] {
+// Availability from /api/calendly/availability. Keyed by local date
+// ("YYYY-MM-DD") so the calendar can enable/disable days without extra
+// lookups and the slot list can render the day's real times in one pass.
+type AvailabilitySlot = {
+  isoUtc: string;
+  localTime: string; // "HH:MM" 24h in viewer tz
+  spotsRemaining?: number;
+};
+type Availability = {
+  tz: string;
+  days: Record<string, AvailabilitySlot[]>;
+};
+
+function dateKey(y: number, m: number, d: number): string {
+  return `${y}-${pad(m + 1)}-${pad(d)}`;
+}
+
+function buildGrid(
+  view: { y: number; m: number },
+  today: Date,
+  availableDayKeys: Set<string> | null,
+): DateCell[] {
   const first = new Date(view.y, view.m, 1);
   const lead = (first.getDay() + 6) % 7;
   const days = new Date(view.y, view.m + 1, 0).getDate();
@@ -96,34 +117,31 @@ function buildGrid(view: { y: number; m: number }, today: Date): DateCell[] {
   for (let i = 0; i < total; i++) {
     const dt = new Date(view.y, view.m, 1 - lead + i);
     const out = dt.getMonth() !== view.m;
-    const dow = dt.getDay();
-    // Mondays + Wednesdays only (per the HTML placeholder)
-    const avail = !out && (dow === 1 || dow === 3) && dt >= today;
+    const k = dateKey(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    // Only Calendly-confirmed days are bookable. If the API is still
+    // loading or failed, every date stays disabled — we'd rather show
+    // a quiet picker than invite the user to click a date that doesn't
+    // actually have availability.
+    const avail = Boolean(
+      !out && availableDayKeys && availableDayKeys.has(k) && dt >= today,
+    );
     cells.push({
       y: dt.getFullYear(),
       m: dt.getMonth(),
       d: dt.getDate(),
       out,
       avail,
-      key: `${dt.getFullYear()}-${dt.getMonth()}-${dt.getDate()}-${i}`,
+      key: `${k}-${i}`,
     });
   }
   return cells;
 }
 
-function buildSlotTimes(): Array<{ label: string; data: string }> {
-  const out: Array<{ label: string; data: string }> = [];
-  for (let t = 9 * 60; t <= 14 * 60 + 20; t += 20) {
-    const h = Math.floor(t / 60);
-    const mm = t % 60;
-    const ap = h >= 12 ? "pm" : "am";
-    const h12 = h > 12 ? h - 12 : h;
-    out.push({
-      label: `${h12}:${pad(mm)} ${ap}`,
-      data: `${pad(h)}:${pad(mm)}`,
-    });
-  }
-  return out;
+function formatSlotLabel(hhmm: string): string {
+  const [hh, mm] = hhmm.split(":").map(Number);
+  const ap = hh >= 12 ? "pm" : "am";
+  const h12 = hh > 12 ? hh - 12 : hh === 0 ? 12 : hh;
+  return `${h12}:${pad(mm)} ${ap}`;
 }
 
 export default function FocusGroupsPage() {
@@ -242,6 +260,10 @@ function ExpectCards() {
   return (
     <section className="fg-wrap fg-expect">
       <h2>What to expect</h2>
+      <p className="fg-intro">
+        You <b>MUST</b> complete all 8 steps in order to participate and
+        receive compensation.
+      </p>
       <div className="fg-cards">
         <article className="fg-card fg-c1">
           <div className="fg-ico">
@@ -265,34 +287,45 @@ function ExpectCards() {
           </div>
           <h3>Before your session</h3>
           <div className="fg-items">
-            <div className="fg-it" style={{ paddingBottom: 21 }}>
+            <div className="fg-it">
               <span className="fg-n">01</span>
               <div>
                 <div className="fg-t">Book your session</div>
                 <p className="fg-d">
-                  Choose a date and time in the
-                  <br className="fg-m-br" />{" "}
-                  <span className="fg-g">calendar below.</span>
+                  Schedule your 20 minute focus group call with us using the
+                  calendar below.
                 </p>
               </div>
             </div>
-            <div
-              className="fg-it"
-              style={{ paddingTop: 21.5, paddingBottom: 18 }}
-            >
+            <div className="fg-it">
               <span className="fg-n">02</span>
               <div>
                 <div className="fg-t">Download the app</div>
                 <p className="fg-d">
-                  Install Epoch Lag and create an account.
+                  Download the Epoch Lag app in the App Store or Google Play
+                  Store, and <b>create an account</b> with Epoch Lag
                 </p>
               </div>
             </div>
-            <div className="fg-it" style={{ paddingTop: 18.5 }}>
+            <div className="fg-it">
               <span className="fg-n">03</span>
               <div>
-                <div className="fg-t">Explore Epoch Lag</div>
-                <p className="fg-d">Get familiar with the app and its features.</p>
+                <div className="fg-t">Allow photo access on the app</div>
+              </div>
+            </div>
+            <div className="fg-it">
+              <span className="fg-n">04</span>
+              <div>
+                <div className="fg-t">Connect with a loved one</div>
+              </div>
+            </div>
+            <div className="fg-it">
+              <span className="fg-n">05</span>
+              <div>
+                <div className="fg-t">Use this app</div>
+                <p className="fg-d">
+                  Send a prompt or story to your connection
+                </p>
               </div>
             </div>
           </div>
@@ -317,32 +350,31 @@ function ExpectCards() {
           </div>
           <h3>During your session</h3>
           <div className="fg-items">
-            <div className="fg-it" style={{ paddingBottom: 20 }}>
+            <div className="fg-it">
               <span className="fg-n">04</span>
               <div>
-                <div className="fg-t">Bring your thoughts</div>
+                <div className="fg-t">Attend the meeting</div>
                 <p className="fg-d">
-                  Have your notes, questions and
-                  <br className="fg-m-br" />{" "}
-                  <span className="fg-g">suggestions ready.</span>
+                  Attend your meeting on time with quality internet connection,{" "}
+                  <b>camera on*</b>, meaningful contribution, and access to a
+                  browser on a phone or computer
                 </p>
               </div>
             </div>
-            <div className="fg-it" style={{ paddingTop: 21 }}>
+            <div className="fg-it">
               <span className="fg-n">05</span>
               <div>
                 <div className="fg-t">Share your feedback</div>
                 <p className="fg-d">
-                  Join on time, camera on, with{" "}
-                  <span className="fg-g">
-                    reliable
-                    <br className="fg-m-br" /> internet
-                  </span>{" "}
-                  and browser access.
+                  Come prepared with notes, questions, and critiques regarding
+                  the app (and web app if possible)
                 </p>
               </div>
             </div>
           </div>
+          <p className="fg-note">
+            *Your camera must be on in order to qualify for compensation.
+          </p>
         </article>
 
         <article className="fg-card fg-c3">
@@ -368,36 +400,33 @@ function ExpectCards() {
           </div>
           <h3>After your session</h3>
           <div className="fg-items">
-            <div className="fg-it" style={{ paddingBottom: 22 }}>
+            <div className="fg-it">
               <span className="fg-n">06</span>
               <div>
                 <div className="fg-t">Receive your gift card</div>
                 <p className="fg-d">
-                  Get your $15 Amazon gift card{" "}
-                  <span className="fg-g">
-                    by
-                    <br className="fg-m-br" /> the
-                  </span>{" "}
-                  end of the week after
-                  <br className="fg-m-br" /> successful completion.
+                  Upon successful completion** of your meeting, you will
+                  receive a $15 Amazon gift card by the end of the week of
+                  your meeting
                 </p>
               </div>
             </div>
-            <div className="fg-it" style={{ paddingTop: 23.5 }}>
+            <div className="fg-it">
               <span className="fg-n">07</span>
               <div>
                 <div className="fg-t">Make a lasting impact</div>
                 <p className="fg-d">
-                  Your feedback helps us build a{" "}
-                  <span className="fg-g">
-                    more
-                    <br className="fg-m-br" /> meaningful
-                  </span>{" "}
-                  experience for everyone.
+                  Your feedback helps us build a more meaningful experience
+                  for everyone.
                 </p>
               </div>
             </div>
           </div>
+          <p className="fg-note">
+            **Participants should be aware that meetings are subject to
+            cancellation on short notice, and that compensation is contingent
+            upon the results of the meeting evaluation by host.
+          </p>
         </article>
       </div>
     </section>
@@ -409,12 +438,101 @@ function BookingSection() {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), now.getDate());
   }, []);
-  const [view, setView] = useState({ y: 2026, m: 11 }); // Dec 2026
-  const [selected, setSelected] = useState<YMD>({ y: 2026, m: 11, d: 2 });
+  // Default view + selection = this month, today. If today isn't bookable
+  // Calendly's availability data will leave it disabled and the user
+  // clicks the first highlighted date.
+  const [view, setView] = useState({
+    y: today.getFullYear(),
+    m: today.getMonth(),
+  });
+  const [selected, setSelected] = useState<YMD>({
+    y: today.getFullYear(),
+    m: today.getMonth(),
+    d: today.getDate(),
+  });
   const [chosen, setChosen] = useState<string | null>(null);
 
-  const cells = useMemo(() => buildGrid(view, today), [view, today]);
-  const slots = useMemo(() => buildSlotTimes(), []);
+  // Real availability from /api/calendly/availability. Fetched on mount
+  // for a 60-day window starting today, and re-fetched whenever the tab
+  // regains focus so a user returning from Calendly sees the updated
+  // availability (the slot they or someone else just booked disappears
+  // without a full page reload). If the API fails or the token isn't
+  // configured, `availability` stays null and every date is disabled —
+  // no fake data ever surfaces to the user.
+  const [availability, setAvailability] = useState<Availability | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const start = dateKey(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate(),
+    );
+    const endDt = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() + 60,
+    );
+    const end = dateKey(
+      endDt.getFullYear(),
+      endDt.getMonth(),
+      endDt.getDate(),
+    );
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+    async function loadAvailability() {
+      try {
+        // `_t=` is a per-request cache-buster — bypasses the browser's
+        // own HTTP cache so a stale window on visibility change can't
+        // mask a fresh server response.
+        const r = await fetch(
+          `/api/calendly/availability?start=${start}&end=${end}&tz=${encodeURIComponent(tz)}&_t=${Date.now()}`,
+          { cache: "no-store" },
+        );
+        if (!r.ok) return;
+        const data = (await r.json()) as Availability;
+        if (cancelled || !data?.days) return;
+        setAvailability(data);
+      } catch {
+        /* keep the previous state if we can't reach the server */
+      }
+    }
+
+    void loadAvailability();
+
+    // Refetch whenever the tab comes back into focus. Visibility change
+    // fires both for tab-switches and window-focus returns (coming back
+    // from the Calendly booking tab), covering all the cases we care
+    // about without a periodic poll.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void loadAvailability();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [today]);
+
+  const availableDayKeys = useMemo(() => {
+    if (!availability) return null;
+    const s = new Set<string>();
+    for (const k of Object.keys(availability.days)) {
+      if ((availability.days[k] ?? []).length > 0) s.add(k);
+    }
+    return s;
+  }, [availability]);
+
+  const cells = useMemo(
+    () => buildGrid(view, today, availableDayKeys),
+    [view, today, availableDayKeys],
+  );
+  const slots = useMemo((): AvailabilitySlot[] => {
+    const k = dateKey(selected.y, selected.m, selected.d);
+    return availability?.days[k] ?? [];
+  }, [availability, selected]);
 
   // Reset chosen time whenever the selected date changes.
   useEffect(() => {
@@ -449,11 +567,17 @@ function BookingSection() {
     setView({ y: c.y, m: c.m });
   };
 
-  const pickSlot = (data: string) => {
-    const dt = `${selected.y}-${pad(selected.m + 1)}-${pad(selected.d)}T${data}`;
+  const pickSlot = (slot: AvailabilitySlot) => {
+    // Our internal `chosen` stays in the same `YYYY-MM-DDTHH:MM` local
+    // shape so `buildCalendlyUrl` + `toCalendlyIso` can keep their
+    // existing contract. The ISO we got from the API is UTC; we convert
+    // via the slot's localTime we already resolved in the viewer tz.
+    const dt = `${selected.y}-${pad(selected.m + 1)}-${pad(selected.d)}T${slot.localTime}`;
     setChosen(dt);
     document.dispatchEvent(
-      new CustomEvent("epochlag:slot", { detail: { datetime: dt } }),
+      new CustomEvent("epochlag:slot", {
+        detail: { datetime: dt, isoUtc: slot.isoUtc },
+      }),
     );
   };
 
@@ -694,16 +818,22 @@ function BookingSection() {
                 {slots.map((s) => {
                   const on =
                     chosen ===
-                    `${selected.y}-${pad(selected.m + 1)}-${pad(selected.d)}T${s.data}`;
+                    `${selected.y}-${pad(selected.m + 1)}-${pad(selected.d)}T${s.localTime}`;
                   return (
                     <button
-                      key={s.data}
+                      key={s.isoUtc}
                       type="button"
                       className="fg-slot"
                       aria-pressed={on}
-                      onClick={() => pickSlot(s.data)}
+                      onClick={() => pickSlot(s)}
                     >
-                      {s.label}
+                      {formatSlotLabel(s.localTime)}
+                      {typeof s.spotsRemaining === "number" && s.spotsRemaining > 0 && (
+                        <span className="fg-slot-spots">
+                          {" "}
+                          · {s.spotsRemaining} left
+                        </span>
+                      )}
                     </button>
                   );
                 })}

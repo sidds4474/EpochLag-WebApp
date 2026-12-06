@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { APP_STORE_URL, getStoreUrl } from "../../utils/storeLinks";
 
 // Shared header for the hp2 chrome (home, contact, legal). Presentational only
@@ -9,6 +10,13 @@ import { APP_STORE_URL, getStoreUrl } from "../../utils/storeLinks";
 // the homepage's in-page section, so it works consistently from every route.
 
 export default function SiteHeader() {
+  const pathname = usePathname() ?? "";
+  // `aria-current="page"` doubles as the active-link style hook (see the
+  // underline rule in HomePage.css) so the current route's nav item reads
+  // as selected across desktop + mobile.
+  const current = (href: string): "page" | undefined =>
+    pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined;
+
   function handleGetAppClick(e: React.MouseEvent<HTMLAnchorElement>) {
     const url = getStoreUrl();
     if (url) {
@@ -36,9 +44,10 @@ export default function SiteHeader() {
             />
           </a>
           <div className="nav-links">
-            <a href="/focus-groups">Focus Groups</a>
-            <a href="/newsletters">Newsletter</a>
-            <a href="/contact">Contact Us</a>
+            <a href="/about" aria-current={current("/about")}>About</a>
+            <a href="/focus-groups" aria-current={current("/focus-groups")}>Focus Groups</a>
+            <a href="/newsletters" aria-current={current("/newsletters")}>Newsletter</a>
+            <a href="/contact" aria-current={current("/contact")}>Contact Us</a>
             <a
               className="btn"
               href={APP_STORE_URL}
@@ -92,10 +101,11 @@ export default function SiteHeader() {
             </svg>
           </button>
           <nav aria-label="Mobile">
-            <a href="/focus-groups">Focus Groups</a>
+            <a href="/about" aria-current={current("/about")}>About</a>
+            <a href="/focus-groups" aria-current={current("/focus-groups")}>Focus Groups</a>
             <a href="/onboarding/welcome">Login</a>
-            <a href="/newsletters">Newsletter</a>
-            <a href="/contact">Contact</a>
+            <a href="/newsletters" aria-current={current("/newsletters")}>Newsletter</a>
+            <a href="/contact" aria-current={current("/contact")}>Contact</a>
           </nav>
         </div>
       </div>

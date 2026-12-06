@@ -1131,3 +1131,179 @@
   color: #4A4A4A;
   font-size: 13px;
 }
+
+/* ====================== About Us ====================== */
+/* Ported verbatim from about-us-page/index.html, scoped under
+   `.hp2.about-us` so the pixel measurements (579px first column,
+   1240px wrap, 64px hero h1, etc.) don't leak into other hp2 pages.
+   Design tokens inherit from the base .hp2 palette. */
+.hp2.about-us {
+  --sand: #E6E3D9;
+  --rule: #C9C9C9;
+}
+.hp2.about-us { background: var(--cream, #F3F1EB); color: #232323; }
+.hp2.about-us h1, .hp2.about-us h2, .hp2.about-us h3,
+.hp2.about-us p, .hp2.about-us ul, .hp2.about-us figure { margin: 0; padding: 0; }
+.hp2.about-us .au-wrap {
+  width: 100%;
+  max-width: calc(1240px + 2 * clamp(24px, 6.94vw, 100px));
+  margin: 0 auto;
+  padding: 0 clamp(24px, 6.94vw, 100px);
+}
+.hp2.about-us .au-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 44px; padding: 0 24px; border-radius: 22px;
+  background: #EF9849; color: #fff; text-decoration: none;
+  font-size: 16px; line-height: 44px; font-weight: 400;
+}
+.hp2.about-us .au-btn:hover { filter: brightness(.96); }
+
+/* Hero */
+.hp2.about-us .au-hero {
+  text-align: center; padding: 79px clamp(24px, 6.94vw, 100px) 0;
+}
+.hp2.about-us .au-hero h1 {
+  font-family: var(--font-lora), Georgia, serif;
+  font-weight: 500; font-size: 64px; line-height: 68px; letter-spacing: 0;
+}
+.hp2.about-us .au-h-br { display: none; }
+.hp2.about-us .au-hero p {
+  max-width: 700px; margin: 37px auto 0;
+  font-size: 16px; line-height: 24px;
+}
+.hp2.about-us .au-hero-img { padding-top: 59px; }
+.hp2.about-us .au-hero-img img,
+.hp2.about-us .au-hero-img video {
+  width: 100%; height: auto; display: block;
+}
+.hp2.about-us .au-hero-vid {
+  aspect-ratio: 1240 / 657; object-fit: cover; object-position: 50% 35%;
+  background: #3a3633;
+}
+
+/* "A bit about us" */
+.hp2.about-us .au-who { padding-top: 90px; }
+.hp2.about-us .au-who-in {
+  display: grid; grid-template-columns: 579px 1fr; align-items: start;
+}
+.hp2.about-us .au-who h2,
+.hp2.about-us .au-team h2 {
+  font-family: var(--font-lora), Georgia, serif; font-weight: 500;
+  font-size: 40px; line-height: 52px;
+}
+.hp2.about-us .au-who h2 { padding-left: 1px; }
+.hp2.about-us .au-who p { margin-top: 6px; margin-right: -4px; }
+.hp2.about-us .au-rule {
+  height: 1px; background: var(--rule); border: 0; margin: 0;
+}
+.hp2.about-us .au-who .au-rule { margin-top: 52px; }
+
+/* Mission / Solution vcards */
+.hp2.about-us .au-mv {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 57px;
+}
+.hp2.about-us .au-vcard {
+  background: var(--sand); padding: 36px 32px 33.5px;
+}
+.hp2.about-us .au-vcard .au-ico {
+  width: 38px; height: 38px; margin-left: -1px;
+}
+.hp2.about-us .au-vcard .au-ico svg { display: block; }
+.hp2.about-us .au-vcard h3 {
+  font-family: var(--font-lora), Georgia, serif; font-weight: 500;
+  font-size: 24px; line-height: 32px; margin-top: 23px;
+}
+.hp2.about-us .au-vcard p {
+  margin-top: 8.5px; font-size: 16px; line-height: 20px;
+}
+
+/* Who we are — team block */
+.hp2.about-us .au-team {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+  margin-top: 66px; align-items: start;
+}
+.hp2.about-us .au-team-txt { padding-top: 76px; }
+.hp2.about-us .au-team-txt p { margin-top: 20.5px; max-width: 540px; }
+.hp2.about-us .au-team-img img {
+  width: 100%; aspect-ratio: 1.75; object-fit: cover;
+  height: auto; display: block;
+}
+
+/* Get in touch */
+.hp2.about-us .au-cta {
+  background: var(--sand); margin-top: 109px;
+  padding: 72px clamp(24px, 6.94vw, 100px) 55px; text-align: center;
+}
+.hp2.about-us .au-cta p { max-width: 940px; margin: 0 auto; }
+.hp2.about-us .au-cta p + p { margin-top: 22px; }
+.hp2.about-us .au-cta p a { text-underline-offset: 2px; }
+.hp2.about-us .au-cta .au-btn { margin-top: 35.5px; padding: 0 48px; }
+
+/* Mobile / tablet */
+@media (max-width: 1023px) {
+  .hp2.about-us .au-wrap { padding: 0 24px; }
+  .hp2.about-us .au-h-br { display: inline; }
+
+  .hp2.about-us .au-hero { padding: 16.5px 24px 0; }
+  .hp2.about-us .au-hero h1 { font-size: 32px; line-height: 39px; }
+  .hp2.about-us .au-hero p { margin-top: 8.5px; max-width: 640px; }
+  .hp2.about-us .au-hero-img { padding-top: 37.5px; }
+  .hp2.about-us .au-hero-vid {
+    aspect-ratio: 358 / 300; object-position: 50% 35%;
+  }
+
+  .hp2.about-us .au-who { padding-top: 48px; }
+  .hp2.about-us .au-who-in { display: block; }
+  .hp2.about-us .au-who h2,
+  .hp2.about-us .au-team h2 {
+    font-size: 24px; line-height: 32px; padding: 0;
+  }
+  .hp2.about-us .au-who p { margin: 11.5px 0 0; }
+  .hp2.about-us .au-who .au-rule { margin-top: 32px; }
+
+  .hp2.about-us .au-mv {
+    grid-template-columns: 1fr; gap: 16px; margin-top: 32px;
+  }
+  .hp2.about-us .au-vcard { padding: 30px 24px 28px; }
+
+  .hp2.about-us .au-team {
+    grid-template-columns: 1fr; gap: 0; margin-top: 48px;
+  }
+  .hp2.about-us .au-team-txt { padding-top: 0; }
+  .hp2.about-us .au-team-txt p { margin-top: 11.5px; max-width: none; }
+  .hp2.about-us .au-team-img { margin-top: 28px; }
+  .hp2.about-us .au-team-img img { aspect-ratio: 358 / 240; }
+
+  .hp2.about-us .au-cta {
+    margin-top: 56px; padding: 48px 24px 48px;
+  }
+  .hp2.about-us .au-cta .au-btn { margin-top: 28px; }
+}
+
+/* Tablet (600-1023) */
+@media (min-width: 600px) and (max-width: 1023px) {
+  .hp2.about-us .au-wrap { padding: 0 56px; }
+  .hp2.about-us .au-hero h1 { font-size: 44px; line-height: 52px; }
+  .hp2.about-us .au-hero p { margin-top: 16px; }
+  .hp2.about-us .au-hero-vid { aspect-ratio: 1.6; }
+  .hp2.about-us .au-mv { grid-template-columns: 1fr 1fr; gap: 20px; }
+  .hp2.about-us .au-vcard { padding: 34px 28px 32px; }
+  .hp2.about-us .au-team {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 28px;
+  }
+  .hp2.about-us .au-team-txt { padding-top: 0; align-self: center; }
+  .hp2.about-us .au-team-img { margin-top: 0; }
+  .hp2.about-us .au-team-img img {
+    aspect-ratio: 1; object-position: 55% 50%;
+  }
+  .hp2.about-us .au-who h2,
+  .hp2.about-us .au-team h2 { font-size: 32px; line-height: 40px; }
+}
+
+/* Narrow desktop (1024-1439) */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .hp2.about-us .au-who-in {
+    grid-template-columns: clamp(353px, calc(40% + (100vw - 1092px) * 0.19), 579px) minmax(0, 1fr);
+  }
+  .hp2.about-us .au-team-txt { padding-top: 5vw; }
+}

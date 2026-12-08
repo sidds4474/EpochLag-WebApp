@@ -16,65 +16,6 @@ const ASSET = "/home";
 
 const FAQS: { q: string; a: React.ReactNode }[] = [
   {
-    q: "Why does Epoch Lag want access to my photos?",
-    a: (
-      <>
-        <p>
-          Photos are where family stories begin. With photo access, you can
-          pull your images straight into a story or prompt, with no
-          downloading, uploading or digging through folders. The easier it is
-          to reach your photos, the richer the memories you can craft
-          together.
-        </p>
-        <p>
-          Your photos stay completely private. We don’t see them, no one at
-          Epoch Lag does, and no one else does either. We never sell your
-          data, and every photo you add is stored securely. You can turn
-          photo access off anytime in your phone’s settings.
-        </p>
-      </>
-    ),
-  },
-  {
-    q: "Why does Epoch Lag want access to my contacts?",
-    a: (
-      <>
-        <p>
-          Family stories are better told together. Contact access lets you
-          invite your mom, your cousins or your oldest friend in a couple of
-          taps, so sending a story prompt or sharing a memory is as easy as
-          sending a text. The more easily you can bring the people who matter
-          into the conversation, the more stories get captured.
-        </p>
-        <p>
-          Your contacts stay private and secure. We don’t see your contact
-          list, no one at Epoch Lag does, and no one else does either. We
-          never sell your data, and we only reach out to the people you
-          choose to invite. You can turn contact access off anytime in your
-          phone’s settings.
-        </p>
-      </>
-    ),
-  },
-  {
-    q: "What are Epoch Lag office hours?",
-    a: (
-      <>
-        <p>
-          Office hours are short open discussion meetings with a member of
-          the Epoch Lag team. You can join at the time listed on our website
-          to ask any question you have, from how the app works to how we keep
-          your photos and contacts private.
-        </p>
-        <p>
-          There’s no question too small. If anything about Epoch Lag gives
-          you pause, we’d love to walk you through it, so you can feel
-          confident capturing your family’s stories.
-        </p>
-      </>
-    ),
-  },
-  {
     q: "Is Epoch Lag private? Who can see my stories?",
     a: (
       <p>
@@ -179,6 +120,65 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
         carrying pieces of an older epoch into the new one brings continuity,
         depth, and meaning.
       </p>
+    ),
+  },
+  {
+    q: "Why does Epoch Lag want access to my photos?",
+    a: (
+      <>
+        <p>
+          Photos are where family stories begin. With photo access, you can
+          pull your images straight into a story or prompt, with no
+          downloading, uploading or digging through folders. The easier it is
+          to reach your photos, the richer the memories you can craft
+          together.
+        </p>
+        <p>
+          Your photos stay completely private. We don’t see them, no one at
+          Epoch Lag does, and no one else does either. We never sell your
+          data, and every photo you add is stored securely. You can turn
+          photo access off anytime in your phone’s settings.
+        </p>
+      </>
+    ),
+  },
+  {
+    q: "Why does Epoch Lag want access to my contacts?",
+    a: (
+      <>
+        <p>
+          Family stories are better told together. Contact access lets you
+          invite your mom, your cousins or your oldest friend in a couple of
+          taps, so sending a story prompt or sharing a memory is as easy as
+          sending a text. The more easily you can bring the people who matter
+          into the conversation, the more stories get captured.
+        </p>
+        <p>
+          Your contacts stay private and secure. We don’t see your contact
+          list, no one at Epoch Lag does, and no one else does either. We
+          never sell your data, and we only reach out to the people you
+          choose to invite. You can turn contact access off anytime in your
+          phone’s settings.
+        </p>
+      </>
+    ),
+  },
+  {
+    q: "What are Epoch Lag office hours?",
+    a: (
+      <>
+        <p>
+          Office hours are short open discussion meetings with a member of
+          the Epoch Lag team. You can join at the time listed on our website
+          to ask any question you have, from how the app works to how we keep
+          your photos and contacts private.
+        </p>
+        <p>
+          There’s no question too small. If anything about Epoch Lag gives
+          you pause, we’d love to walk you through it, so you can feel
+          confident capturing your family’s stories.
+        </p>
+      </>
     ),
   },
 ];

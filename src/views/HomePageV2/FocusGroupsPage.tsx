@@ -185,10 +185,11 @@ function ExpectCards() {
             <div className="fg-it">
               <span className="fg-n">04</span>
               <div>
-                <div className="fg-t">Focus Group Sign Up</div>
+                <div className="fg-t">Focus Group Signup</div>
                 <p className="fg-d">
-                  Once you completed the 3 steps above we&rsquo;ll send you a
-                  link to to sign up for a Focus Group.
+                  Once you have completed the 3 steps above, please email{" "}
+                  <a href="mailto:hello@epochlag.com">hello@epochlag.com</a>{" "}
+                  and we will send you a link to schedule your focus group.
                 </p>
               </div>
             </div>

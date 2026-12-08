@@ -456,6 +456,7 @@
 .hp2 .faq-list summary{transition:color .2s ease,padding-left .3s var(--ease-out)}
 .hp2 .faq-list summary svg{transition:transform .35s var(--ease-out)}
 .hp2 .faq-a{overflow:hidden}
+.hp2 .faq-a p + p{margin-top:12px}
 .hp2 .faq-list details.closing summary svg{transform:none}
 @media (hover:hover){
   .hp2 .badge:hover{transform:translateY(-3px)}

@@ -836,6 +836,10 @@
 .hp2.focus-groups .fg-it .fg-t { font-weight: 700; font-size: 16px; line-height: 20px; }
 .hp2.focus-groups .fg-it .fg-d { font-size: 16px; line-height: 20px; margin-top: 6px; }
 .hp2.focus-groups .fg-it .fg-d b { font-weight: 700; }
+.hp2.focus-groups .fg-it .fg-d a {
+  color: inherit; text-decoration: none; font-weight: 600;
+}
+.hp2.focus-groups .fg-it .fg-d a:hover { color: var(--orange-deep, #E58A37); }
 .hp2.focus-groups .fg-card .fg-note {
   margin-top: auto; padding-top: 28px;
   font-size: 14px; line-height: 20px; color: #2C2C2C;

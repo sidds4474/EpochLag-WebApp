@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import SiteHeader from "./SiteHeader";
 import SiteFooter from "./SiteFooter";
 import { useSiteChrome } from "./useSiteChrome";
+import { APP_STORE_URL, PLAY_STORE_URL } from "../../utils/storeLinks";
 import "./HomePage.css";
 
 // Focus Groups marketing page. Ported verbatim from
@@ -157,8 +158,15 @@ function ExpectCards() {
               <div>
                 <div className="fg-t">Download the app</div>
                 <p className="fg-d">
-                  Download the Epoch Lag app in the App Store or Google Play
-                  Store and create an account
+                  Download the Epoch Lag app in the{" "}
+                  <a href={APP_STORE_URL} target="_blank" rel="noopener">
+                    App Store
+                  </a>{" "}
+                  or{" "}
+                  <a href={PLAY_STORE_URL} target="_blank" rel="noopener">
+                    Google Play Store
+                  </a>{" "}
+                  and create an account
                 </p>
               </div>
             </div>

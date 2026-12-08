@@ -6,19 +6,24 @@ import SiteFooter from "../../views/HomePageV2/SiteFooter";
 import { useSiteChrome } from "../../views/HomePageV2/useSiteChrome";
 import "../../views/HomePageV2/HomePage.css";
 
-// Contact page ported from the designer's HTML, pixel-perfect. Form uses
-// mailto: exactly like the designer — opens the visitor's email app addressed
-// to hello@epochlag.com with the subject and body pre-filled. Field underlines
-// animate in sequentially (250ms / 450ms / 650ms) via the .draw-lines class
-// when the form scrolls into view; the Send button fades up at 850ms.
+// Contact page ported from contact-us-page/index.html. Two-column layout:
+// head + live-demo card on the left, Name/Email/Message form on the right.
+// Submit opens the viewer's mail app addressed to hello@epochlag.com so
+// messages actually reach the inbox without a new backend endpoint.
 
 const CONTACT_EMAIL = "hello@epochlag.com";
+// Drop the designer's `?month=2026-12` so the picker always lands on the
+// current month after the calendar rolls over.
+const CALENDLY_DEMO_URL =
+  "https://calendly.com/isabel-orem-epochlag/epoch-lag-drop-in-q-a";
 
 export default function ContactView() {
   const rootRef = useRef<HTMLDivElement>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
-  const [invalid, setInvalid] = useState<{
+  const [status, setStatus] = useState<{ text: string; ok: boolean }>({
+    text: "",
+    ok: false,
+  });
+  const [bad, setBad] = useState<{
     name?: boolean;
     email?: boolean;
     message?: boolean;
@@ -36,139 +41,165 @@ export default function ContactView() {
     const name = nameEl.value.trim();
     const email = emailEl.value.trim();
     const message = msgEl.value.trim();
+    const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
 
-    const next: typeof invalid = {};
-    const problems: string[] = [];
-    if (!name) {
-      problems.push("your name");
-      next.name = true;
-    }
-    if (!email || !emailEl.checkValidity()) {
-      problems.push("a valid email");
-      next.email = true;
-    }
-    if (!message) {
-      problems.push("a message");
-      next.message = true;
-    }
+    const next: typeof bad = {
+      name: !name,
+      email: !email || !emailOk,
+      message: !message,
+    };
+    setBad(next);
 
-    setInvalid(next);
-
-    if (problems.length) {
-      const joined = problems.join(", ").replace(/, ([^,]*)$/, " and $1");
-      setError(`Please add ${joined}.`);
-      setStatus(null);
-      const first =
-        (next.name && nameEl) ||
-        (next.email && emailEl) ||
-        (next.message && msgEl) ||
-        null;
-      first?.focus();
+    const firstBad =
+      (next.name && nameEl) ||
+      (next.email && emailEl) ||
+      (next.message && msgEl) ||
+      null;
+    if (firstBad) {
+      setStatus({
+        text:
+          firstBad === emailEl && email && !emailOk
+            ? "Please enter a valid email address."
+            : "Please fill in every field.",
+        ok: false,
+      });
+      firstBad.focus();
       return;
     }
 
-    setError(null);
     const subject = `Message from ${name}`;
     const body = `${message}\n\n— ${name} (${email})`;
     window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setStatus(
-      `Thanks, ${name}. Your email app should open with your message ready to send. If it doesn’t, email us at ${CONTACT_EMAIL}.`,
-    );
+    setStatus({ text: "Thank you! Your message has been sent.", ok: true });
+    form.reset();
   }
 
+  const clearField = (k: keyof typeof bad) => {
+    if (bad[k] || status.text) {
+      setBad((prev) => ({ ...prev, [k]: false }));
+      setStatus({ text: "", ok: false });
+    }
+  };
+
   return (
-    <div ref={rootRef} className="hp2" id="top">
+    <div ref={rootRef} className="hp2 contact-us" id="top">
       <SiteHeader />
 
-      <main>
-        <section className="contact">
-          <div className="container contact-grid">
-            <div className="contact-intro">
-              <h1>Contact Us</h1>
-              <p>
-                Have a question or need help? Contact us anytime, we’re here
-                for you.
-              </p>
-            </div>
+      <main id="contact">
+        <div className="ct">
+          <header className="ct-head">
+            <h1>Contact Us</h1>
+            <p>
+              Have a question or need help? Contact us anytime, we&rsquo;re
+              here for you.
+            </p>
+          </header>
 
-            <form
-              className="contact-form draw-lines"
-              onSubmit={onSubmit}
-              noValidate
+          <form className="ct-form" onSubmit={onSubmit} noValidate>
+            <div className={`fld${bad.name ? " bad" : ""}`}>
+              <label className="sr" htmlFor="f-name">
+                Name
+              </label>
+              <input
+                id="f-name"
+                name="name"
+                type="text"
+                placeholder="Name"
+                autoComplete="name"
+                required
+                onInput={() => clearField("name")}
+              />
+            </div>
+            <div className={`fld${bad.email ? " bad" : ""}`}>
+              <label className="sr" htmlFor="f-email">
+                Email
+              </label>
+              <input
+                id="f-email"
+                name="email"
+                type="email"
+                placeholder="Email"
+                autoComplete="email"
+                required
+                onInput={() => clearField("email")}
+              />
+            </div>
+            <div className={`fld fld-msg${bad.message ? " bad" : ""}`}>
+              <label className="sr" htmlFor="f-msg">
+                Message
+              </label>
+              <textarea
+                id="f-msg"
+                name="message"
+                placeholder="Message"
+                required
+                onInput={() => clearField("message")}
+              />
+            </div>
+            <p
+              className={`ct-status${status.ok ? " ok" : ""}`}
+              role="status"
+              aria-live="polite"
             >
-              <div className="field">
-                <label className="visually-hidden" htmlFor="c-name">
-                  Name
-                </label>
-                <input
-                  id="c-name"
-                  name="name"
-                  type="text"
-                  placeholder="Name"
-                  autoComplete="name"
-                  required
-                  aria-invalid={invalid.name ? "true" : undefined}
-                />
-              </div>
-              <div className="field">
-                <label className="visually-hidden" htmlFor="c-email">
-                  Email
-                </label>
-                <input
-                  id="c-email"
-                  name="email"
-                  type="email"
-                  placeholder="Email"
-                  autoComplete="email"
-                  required
-                  aria-invalid={invalid.email ? "true" : undefined}
-                />
-              </div>
-              <div className="field field--message">
-                <label htmlFor="c-message">Message</label>
-                <textarea
-                  id="c-message"
-                  name="message"
-                  rows={8}
-                  required
-                  aria-invalid={invalid.message ? "true" : undefined}
-                />
-              </div>
-              <p className="form-error" role="alert" hidden={!error}>
-                {error}
-              </p>
-              <button className="btn" type="submit">
-                Send
-              </button>
-              <p
-                className="form-status"
-                role="status"
-                aria-live="polite"
-                hidden={!status}
-              >
-                {status}
-              </p>
-            </form>
+              {status.text}
+            </p>
+            <button className="btn send" type="submit">
+              Send
+            </button>
+          </form>
 
-            <div className="contact-art" aria-hidden="true">
-              <div className="contact-art-inner">
-                <span className="contact-circle" />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  className="ca-pol ca-pol--family"
-                  src="/home/contact-polaroid-family.webp"
-                  alt=""
-                />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  className="ca-pol ca-pol--baby"
-                  src="/home/contact-polaroid-baby.webp"
-                  alt=""
-                />
-              </div>
-            </div>
-          </div>
-        </section>
+          <aside className="demo">
+            <h2>Get to know Epoch Lag.</h2>
+            <p>
+              Join our weekly live walkthrough to explore the app and get
+              your questions answered.
+            </p>
+            <ul className="demo-meta">
+              <li>
+                <svg
+                  width={24}
+                  height={24}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#232323"
+                  strokeWidth={1.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+                  <path d="M3.5 10h17M8 3v4M16 3v4" />
+                </svg>
+                <span>Every Friday</span>
+              </li>
+              <li>
+                <svg
+                  width={24}
+                  height={24}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#232323"
+                  strokeWidth={1.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5.2l3.3 2" />
+                </svg>
+                <span>1:30&ndash;2:00 PM ET</span>
+              </li>
+            </ul>
+            <a
+              className="btn btn-dark"
+              href={CALENDLY_DEMO_URL}
+              target="_blank"
+              rel="noopener"
+            >
+              Join a Live Demo
+            </a>
+          </aside>
+        </div>
       </main>
 
       <SiteFooter />

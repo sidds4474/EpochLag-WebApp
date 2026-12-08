@@ -469,77 +469,115 @@
   .hp2 .faq-list summary:hover{padding-left:10px}
   .hp2 .faq-list details:not([open]) summary:hover svg{transform:rotate(90deg)}
 }
-/* ================= Contact page ================= */
-.hp2 .contact{position:relative;overflow:hidden}
-.hp2 .contact-grid{position:relative;display:grid;grid-template-columns:1fr 630px;gap:40px;align-items:start;min-height:715px;padding-top:105px;padding-bottom:120px}
-.hp2 .contact-intro p{margin-top:14px;max-width:310px;line-height:1.25}
-.hp2 .contact-form{position:relative;z-index:1;margin-top:3px}
-.hp2 .contact-form .field{margin-bottom:23px}
-.hp2 .contact-form input,.hp2 .contact-form textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:transparent;border-radius:0;}
-.hp2 .contact-form input{border:0;border-bottom:1px solid #9C9A93;padding:10px 0 12px}
-.hp2 .contact-form input::placeholder{color:var(--muted)}
-.hp2 .contact-form .field--message{margin-top:30px;margin-bottom:0}
-.hp2 .contact-form .field--message label{display:block;color:var(--muted);margin-bottom:20px}
-.hp2 .contact-form textarea{display:block;height:232px;min-height:140px;resize:vertical;border:1px solid #9C9A93;padding:14px 16px;line-height:1.45}
-.hp2 .contact-form input:focus{outline:none;border-bottom-color:var(--ink)}
-.hp2 .contact-form textarea:focus{outline:none;border-color:var(--ink)}
-.hp2 .contact-form [aria-invalid="true"]{border-color:var(--orange-deep) !important}
-.hp2 .contact-form .btn{width:100%;margin-top:25px}
-.hp2 .form-error{margin-top:16px;color:var(--orange-deep);font-size:15px}
-.hp2 .form-status{margin-top:16px;color:var(--ink-soft);font-size:15px}
-/* Photo collage: drawn at the design's 618 × 592 size, then placed or scaled per screen */
-.hp2 .contact-art{position:absolute;left:-46px;top:274px;width:618px;height:592px;pointer-events:none}
-.hp2 .contact-art-inner{position:absolute;left:0;top:0;width:618px;height:592px;transform-origin:top left}
-.hp2 .contact-circle{position:absolute;left:129px;top:0;width:390px;height:390px;border-radius:50%;background:var(--bg-alt)}
-.hp2 .ca-pol{position:absolute;height:auto;max-width:none}
-.hp2 .ca-pol--family{left:0;top:21px;width:287px}
-.hp2 .ca-pol--baby{left:292px;top:172px;width:326px}
-/* Small desktops: shrink the collage so it never runs under the form */
-@media (max-width:1399px) and (min-width:1181px){
-  .hp2 .contact-grid{grid-template-columns:1fr minmax(0,560px)}
-  .hp2 .contact-art-inner{transform:scale(.75)}
+/* ====================== Contact ====================== */
+/* Ported verbatim from contact-us-page/index.html. Two-column layout:
+   head + live-demo card on the left, Name/Email/Message form on the
+   right. Scoped under `.hp2.contact-us` so the pixel measurements and
+   the .ct/.fld/.demo utility names stay isolated from other hp2 pages. */
+.hp2.contact-us {
+  --slot: #E9E5D9;
+  --rule-card: #A5A5A5;
+  --muted: #848484;
 }
-/* Tablet and mobile: stack text, form, then the collage, which the footer cuts off */
-@media (max-width:1180px){
-  .hp2 .contact-grid{grid-template-columns:1fr;gap:36px;min-height:0;padding-top:72px;padding-bottom:0}
-  .hp2 .contact-intro p{max-width:420px}
-  .hp2 .contact-form{max-width:620px;width:100%;margin-top:0}
-  .hp2 .contact-art{--s:.85;position:relative;left:auto;top:auto;width:100%;height:calc(592px * var(--s) * .78);margin-top:28px}
-  .hp2 .contact-art-inner{left:50%;transform:translateX(-50%) scale(var(--s));transform-origin:top center}
+.hp2.contact-us .ct {
+  max-width: 1440px; margin: 0 auto;
+  padding: 66px 100px 96px 90px;
+  display: grid;
+  grid-template-columns: 420px minmax(0, 630px);
+  column-gap: clamp(40px, 12vw, 198px);
+  justify-content: space-between; align-items: start;
+  grid-template-areas: "head form" "demo form";
+  min-height: calc(100vh - 84px - 106px);
 }
-/* Tablet: no photos — heading and form share one centred column */
-@media (max-width:1180px) and (min-width:769px){
-  .hp2 .contact-grid{max-width:calc(620px + var(--gutter) * 2);margin:0 auto;padding-top:72px;padding-bottom:96px;gap:40px}
-  .hp2 .contact-intro p{max-width:none}
-  .hp2 .contact-art{display:none}
+.hp2.contact-us .ct-head { grid-area: head; }
+.hp2.contact-us .ct h1 {
+  font-family: var(--font-lora), Georgia, serif; font-weight: 500;
+  font-size: 64px; line-height: 68px; margin-left: -2px;
 }
-/* Mobile: follows the mobile design — no photo collage, form ends the page */
-@media (max-width:768px){
-  .hp2 .contact-grid{padding-top:24px;padding-bottom:63px;gap:34px}
-  .hp2 .contact-intro p{margin-top:8px;line-height:1.25}
-  .hp2 .contact-form .field{margin-bottom:24px}
-  .hp2 .contact-form .field--message{margin-top:26px;margin-bottom:0}
-  .hp2 .contact-form .field--message label{margin-bottom:32px}
-  .hp2 .contact-form textarea{height:232px}
-  .hp2 .contact-form .btn{margin-top:29px}
-  .hp2 .contact-art{display:none}
+.hp2.contact-us .ct-head p { margin-top: 20px; max-width: 320px; }
+
+.hp2.contact-us .demo {
+  grid-area: demo; margin-top: 26px;
+  background: var(--slot); padding: 40px 33px 33px;
 }
-/* Form lines fade in one after another when the form comes into view */
-.hp2 .contact-form .field{position:relative}
-.motion .hp2 .contact-form input{border-bottom-color:transparent}
-.motion .hp2 .contact-form .field:not(.field--message)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:#9C9A93;
-  opacity:0;transition:opacity .7s ease,background-color .2s ease;}
-.motion .hp2 .contact-form .field:nth-of-type(1)::after{transition-delay:250ms,0s}
-.motion .hp2 .contact-form .field:nth-of-type(2)::after{transition-delay:450ms,0s}
-.motion .hp2 .contact-form.in .field::after{opacity:1}
-.motion .hp2 .contact-form .field:focus-within::after{background:var(--ink)}
-.motion .hp2 .contact-form .field:has([aria-invalid="true"])::after{background:var(--orange-deep)}
-.motion .hp2 .contact-form textarea{border-color:transparent;transition:border-color .7s ease 650ms}
-.motion .hp2 .contact-form.in textarea{border-color:#9C9A93}
-.motion .hp2 .contact-form.in textarea:focus{border-color:var(--ink);transition-delay:0s}
-.motion .hp2 .contact-form.in textarea[aria-invalid="true"]{transition-delay:0s}
-.motion .hp2 .contact-form .btn{opacity:0;transform:translateY(10px);transition:opacity .6s ease 850ms,transform .7s var(--ease-out) 850ms,background-color .2s ease}
-.motion .hp2 .contact-form.in .btn{opacity:1;transform:none}
+.hp2.contact-us .demo h2 {
+  font-size: 16px; line-height: 24px; font-weight: 700;
+  font-family: inherit;
+}
+.hp2.contact-us .demo p { margin-top: 12px; line-height: 20px; }
+.hp2.contact-us .demo-meta {
+  margin-top: 31px; display: grid; gap: 17px;
+  list-style: none; padding: 0;
+}
+.hp2.contact-us .demo-meta li {
+  display: flex; align-items: center; gap: 17px; line-height: 24px;
+}
+.hp2.contact-us .demo-meta svg { flex: none; }
+.hp2.contact-us .btn-dark {
+  display: flex; width: 100%; margin-top: 36px;
+  background: #232323; color: #fff;
+}
+
+.hp2.contact-us .ct-form { grid-area: form; margin-top: -15px; }
+.hp2.contact-us .fld { border-bottom: 1px solid var(--rule-card); }
+.hp2.contact-us .fld input {
+  display: block; width: 100%; height: 69px; padding: 20px 0 0;
+  border: 0; background: none; font: inherit; color: #232323;
+  border-radius: 0;
+}
+.hp2.contact-us .fld.fld-msg {
+  border: 1px solid var(--rule-card); margin-top: 69px;
+}
+.hp2.contact-us .fld-msg textarea {
+  display: block; width: 100%; height: 231px; padding: 20px;
+  border: 0; background: none; resize: none; font: inherit;
+  color: #232323; border-radius: 0;
+}
+.hp2.contact-us .ct-form ::placeholder { color: var(--muted); opacity: 1; }
+.hp2.contact-us .fld input:focus,
+.hp2.contact-us .fld textarea:focus { outline: none; }
+.hp2.contact-us .fld:focus-within {
+  border-color: #232323; box-shadow: 0 1px 0 #232323;
+}
+.hp2.contact-us .fld-msg:focus-within { box-shadow: 0 0 0 1px #232323; }
+.hp2.contact-us .fld.bad { border-color: #B3402A; }
+.hp2.contact-us .ct-status {
+  min-height: 24px; margin-top: 14px; color: #B3402A;
+  font-size: 14px; line-height: 20px;
+}
+.hp2.contact-us .ct-status.ok { color: #232323; }
+.hp2.contact-us .send {
+  width: 100%; margin-top: 0; border-radius: 22px;
+}
+.hp2.contact-us .sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+@media (max-width: 1023px) {
+  .hp2.contact-us .ct {
+    display: block; padding: 16.5px var(--pad, 24px) 56px;
+    min-height: 0; max-width: none;
+  }
+  .hp2.contact-us .ct h1 { font-size: 32px; line-height: 39px; margin: 0; }
+  .hp2.contact-us .ct-head p { margin-top: 8.5px; max-width: none; }
+  .hp2.contact-us .ct-form { margin-top: 28px; }
+  .hp2.contact-us .fld input { height: 60px; padding-top: 16px; }
+  .hp2.contact-us .fld.fld-msg { margin-top: 60px; }
+  .hp2.contact-us .fld-msg textarea { height: 180px; }
+  .hp2.contact-us .demo { margin-top: 40px; padding: 32px 24px 28px; }
+}
+@media (min-width: 600px) and (max-width: 1023px) {
+  .hp2.contact-us .ct h1 { font-size: 44px; line-height: 52px; }
+  .hp2.contact-us .ct { padding-top: 24px; }
+}
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .hp2.contact-us .ct {
+    padding-left: var(--pad, 56px); padding-right: var(--pad, 56px);
+    grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+    column-gap: 6vw;
+  }
+}
 /* ================= Legal pages (Privacy Policy) ================= */
 /* Dark header band */
 .hp2.header-dark .site-header{background:var(--ink)}

@@ -29,3 +29,6 @@ tsconfig.tsbuildinfo
 .vercel
 scripts/epochlag-web-sync.sh
 .qa-backups
+
+# Raw designer uploads at repo root (compressed copies live under public/)
+/Epoch Lag onboarding tutorial.mp4

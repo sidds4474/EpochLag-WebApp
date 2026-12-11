@@ -819,6 +819,60 @@
 .hp2.focus-groups .fg-expect .fg-intro {
   text-align: center; margin-top: 10px;
 }
+.hp2.focus-groups .fg-tutorial-cta {
+  display: flex; justify-content: center; margin-top: 26px;
+}
+.hp2.focus-groups .fg-tutorial-btn {
+  border: 0; cursor: pointer; font: inherit;
+  padding: 12px 24px; border-radius: 25px;
+}
+
+/* ------- Tutorial video modal ------- */
+.hp2.focus-groups .fg-tut {
+  position: fixed; inset: 0; z-index: 1000;
+  background: rgba(0, 0, 0, 0.3);
+  display: grid; place-items: center;
+  padding: 24px;
+  animation: fg-tut-fade .18s ease-out;
+}
+@keyframes fg-tut-fade { from { opacity: 0 } to { opacity: 1 } }
+.hp2.focus-groups .fg-tut-panel {
+  position: relative; background: #F3F1EB;
+  height: min(769px, 85vh);
+  aspect-ratio: 576 / 1280;
+  max-width: 92vw;
+  border-radius: 49px; overflow: hidden;
+  outline: none;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+.hp2.focus-groups .fg-tut-video {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: contain; background: #F3F1EB;
+  border-radius: inherit;
+}
+.hp2.focus-groups .fg-tut-close {
+  position: fixed; top: 46px; right: 97px;
+  width: 32px; height: 32px; border-radius: 50%;
+  background: #fff; border: 0; padding: 0;
+  display: grid; place-items: center; cursor: pointer;
+  z-index: 2;
+  transition: background-color .15s ease;
+}
+.hp2.focus-groups .fg-tut-close:hover { background: #F3F1EB; }
+@media (max-width: 1023px) {
+  .hp2.focus-groups .fg-tut { padding: 16px; }
+  .hp2.focus-groups .fg-tut-panel {
+    height: min(85vh, 769px); border-radius: 36px;
+  }
+  .hp2.focus-groups .fg-tut-close { top: 24px; right: 24px; }
+}
+@media (max-width: 480px) {
+  .hp2.focus-groups .fg-tut-panel {
+    height: min(82vh, 720px); border-radius: 32px;
+  }
+  .hp2.focus-groups .fg-tut-close { top: 16px; right: 16px; width: 28px; height: 28px; }
+}
 .hp2.focus-groups .fg-card .fg-ico { position: relative; height: 34px; }
 .hp2.focus-groups .fg-card .fg-ico svg { position: absolute; }
 .hp2.focus-groups .fg-card h3 {

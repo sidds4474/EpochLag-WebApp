@@ -1,11 +1,16 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import SiteHeader from "./SiteHeader";
 import SiteFooter from "./SiteFooter";
 import { useSiteChrome } from "./useSiteChrome";
 import { APP_STORE_URL, PLAY_STORE_URL } from "../../utils/storeLinks";
 import "./HomePage.css";
+
+// Onboarding tutorial video served from /public. Compressed 720p MP4 that
+// plays inside the portrait modal; swapped by the designer whenever we
+// reshoot.
+const TUTORIAL_VIDEO_SRC = "/focus-groups/tutorial.mp4";
 
 // Focus Groups marketing page. Ported verbatim from
 // focus-groups-page/index.html — same section order, same copy, same pixel
@@ -16,11 +21,13 @@ import "./HomePage.css";
 
 export default function FocusGroupsPage() {
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   useSiteChrome(rootRef, {
     revealGroups: [
       [".fg-who|p", 0, 0],
       [".fg-who|.fg-rule", 0, 0],
-      [".fg-cards|.fg-card", 120, 0],
+      [".fg-expect|.fg-tutorial-cta", 0, 0],
+      [".fg-cards|.fg-card", 120, 100],
       [".fg-real|.fg-real-img", 0, 0],
       [".fg-real|.fg-real-txt p", 140, 250],
       [".fg-faq|.fg-side p", 0, 0],
@@ -44,11 +51,14 @@ export default function FocusGroupsPage() {
         <Hero />
         <HeroImage />
         <WhoSection />
-        <ExpectCards />
+        <ExpectCards onOpenTutorial={() => setTutorialOpen(true)} />
         <RealPeopleBand />
         <FaqAccordion />
       </main>
       <SiteFooter />
+      {tutorialOpen && (
+        <TutorialModal onClose={() => setTutorialOpen(false)} />
+      )}
     </div>
   );
 }
@@ -122,7 +132,7 @@ function WhoSection() {
   );
 }
 
-function ExpectCards() {
+function ExpectCards({ onOpenTutorial }: { onOpenTutorial: () => void }) {
   return (
     <section className="fg-wrap fg-expect">
       <h2>What to expect</h2>
@@ -130,6 +140,15 @@ function ExpectCards() {
         You <b>MUST</b> complete all the steps below in order to receive
         compensation.
       </p>
+      <div className="fg-tutorial-cta">
+        <button
+          type="button"
+          className="fg-btn fg-tutorial-btn"
+          onClick={onOpenTutorial}
+        >
+          See how to use the app
+        </button>
+      </div>
       <div className="fg-cards">
         <article className="fg-card fg-c1">
           <div className="fg-ico">
@@ -462,5 +481,77 @@ function FaqAccordion() {
         </div>
       </div>
     </section>
+  );
+}
+
+// -------------------- Tutorial modal --------------------
+// Portrait phone-style overlay matching the Figma mock: a cream rounded
+// panel floating over a dimmed scrim, with a 42px grey circular close
+// button top-right. The <video> renders with native controls (user can
+// scrub, mute, go fullscreen) and starts paused — the Figma mock shows a
+// play-button-over-poster state, which native <video controls> gives us
+// for free. Escape key + backdrop click dismiss. Body scroll is locked
+// while open so the page underneath can't drift.
+
+function TutorialModal({ onClose }: { onClose: () => void }) {
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    const prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    // Focus the panel so Tab stays inside and Escape has a focus target.
+    panelRef.current?.focus();
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.documentElement.style.overflow = prevOverflow;
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="fg-tut"
+      role="dialog"
+      aria-modal="true"
+      aria-label="How to use Epoch Lag"
+      onClick={onClose}
+    >
+      <button
+        type="button"
+        className="fg-tut-close"
+        aria-label="Close tutorial"
+        onClick={onClose}
+      >
+        <svg
+          width={10}
+          height={10}
+          viewBox="0 0 14 14"
+          fill="none"
+          stroke="#232323"
+          strokeWidth={1.8}
+          strokeLinecap="round"
+          aria-hidden
+        >
+          <path d="M1 1l12 12M13 1L1 13" />
+        </svg>
+      </button>
+      <div
+        className="fg-tut-panel"
+        ref={panelRef}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <video
+          className="fg-tut-video"
+          src={TUTORIAL_VIDEO_SRC}
+          controls
+          playsInline
+          preload="metadata"
+        />
+      </div>
+    </div>
   );
 }

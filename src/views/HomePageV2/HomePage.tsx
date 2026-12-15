@@ -477,6 +477,18 @@ export default function HomePage() {
         <section className="hero">
           <div className="container">
             <h1>Capture family stories before they are lost.</h1>
+            <div className="hero-ctas">
+              <a className="btn btn--try" href="/try">
+                Try Epoch Lag Free
+              </a>
+              <a
+                className="btn btn--mobile btn--get-app"
+                href={APP_STORE_URL}
+                onClick={handleGetAppClick}
+              >
+                Get the app
+              </a>
+            </div>
             <div className="badges">
               <a
                 className="badge"
@@ -499,13 +511,6 @@ export default function HomePage() {
                 <img src={`${ASSET}/play-store-badge.png`} alt="" />
               </a>
             </div>
-            <a
-              className="btn btn--mobile"
-              href={APP_STORE_URL}
-              onClick={handleGetAppClick}
-            >
-              Get the app
-            </a>
             <div className="hero-media">
               <video
                 ref={videoRef}

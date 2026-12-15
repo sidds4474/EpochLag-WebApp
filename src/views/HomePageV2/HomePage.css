@@ -80,7 +80,9 @@
 /* ===== Hero ===== */
 .hp2 .hero{padding-top:52px;text-align:center}
 .hp2 .hero h1{max-width:900px;margin:0 auto}
-.hp2 .hero .badges{margin-top:42px}
+.hp2 .hero .hero-ctas{display:flex;justify-content:center;align-items:center;gap:0;margin-top:36px}
+.hp2 .hero .hero-ctas .btn--get-app{display:none}
+.hp2 .hero .badges{margin-top:28px}
 .hp2 .hero .btn--mobile{display:none}
 .hp2 .hero-media{margin-top:42px;aspect-ratio:1240/730;overflow:hidden;background:#111}
 .hp2 .hero-media{position:relative}
@@ -232,11 +234,12 @@
   .hp2 .nav{height:100px;border-bottom:0}
   .hp2 .nav-links .btn{display:none}
   /* the hero's button already covers this on tablet */
-  /* Hero: single button, 16:9 film */
+  /* Hero: Try + Get the app side by side with a gap, 16:9 film */
   .hp2 .hero{padding-top:16px}
   .hp2 .hero h1{max-width:13.5em}
+  .hp2 .hero .hero-ctas{gap:16px;margin-top:32px}
+  .hp2 .hero .hero-ctas .btn--get-app{display:inline-flex}
   .hp2 .hero .badges{display:none}
-  .hp2 .hero .btn--mobile{display:inline-flex;margin-top:32px}
   .hp2 .hero-media{margin-top:28px;aspect-ratio:16/9}
   /* Built for the stories: two columns, phone cut off by the meadow */
   .hp2 .built{padding-top:80px}
@@ -351,7 +354,8 @@
   .hp2 .hero{padding-top:20px}
   .hp2 .hero h1{max-width:330px}
   .hp2 .hero .badges{display:none}
-  .hp2 .hero .btn--mobile{display:inline-flex;margin-top:24px}
+  .hp2 .hero .hero-ctas{flex-direction:column;gap:12px;margin-top:24px}
+  .hp2 .hero .hero-ctas .btn--get-app{display:inline-flex}
   .hp2 .hero-media{margin:36px calc(var(--gutter) * -1 + 16px) 0;aspect-ratio:358/293}
   .hp2 .built{padding-top:38px}
   .hp2 .built .container{grid-template-columns:1fr;gap:0}

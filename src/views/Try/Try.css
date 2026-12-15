@@ -1,0 +1,1997 @@
+/* /try flow — scoped styles for the three-step composer that lives inside
+   the marketing site chrome. Tokens mirror the Figma frames + reuse the
+   HomePageV2 palette so chrome continues to feel like the same site. */
+
+.try-main {
+  background: var(--cream, #f3f1eb);
+  min-height: calc(100vh - 160px);
+  padding: 72px 101px 120px;
+}
+
+@media (max-width: 1024px) {
+  .try-main {
+    padding: 56px 32px 96px;
+  }
+}
+
+@media (max-width: 640px) {
+  .try-main {
+    padding: 32px 20px 120px;
+    min-height: calc(100vh - 120px);
+  }
+}
+
+.try-title {
+  font-family: var(--font-lora, Lora), serif;
+  font-weight: 500;
+  font-size: 40px;
+  line-height: 1.1;
+  color: var(--dark-grey, #232323);
+  margin: 0;
+}
+
+.try-subtitle {
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 15px;
+  line-height: 20px;
+  color: #2c2c2c;
+  max-width: 500px;
+  margin-top: 14px;
+}
+
+@media (max-width: 640px) {
+  .try-title {
+    font-size: 32px;
+  }
+  .try-subtitle {
+    font-size: 15px;
+  }
+}
+
+.try-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 32px;
+  background: #ef9849;
+  color: #fff;
+  border-radius: 999px;
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 16px;
+  line-height: 20px;
+  border: 0;
+  cursor: pointer;
+  transition: filter 160ms ease;
+}
+
+.try-cta:hover {
+  filter: brightness(0.96);
+}
+
+.try-cta[disabled] {
+  background: #e0d9c9;
+  color: #8f8775;
+  cursor: not-allowed;
+}
+
+.try-cta--ghost {
+  background: transparent;
+  color: #232323;
+  border: 1px solid #232323;
+}
+
+/* ===== Preview (step 3) layout ===== */
+.try-story {
+  max-width: 680px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding-bottom: 80px;
+}
+
+.try-story__title {
+  font-family: var(--font-lora, Lora), serif;
+  font-weight: 500;
+  font-size: 34px;
+  line-height: 1.15;
+  color: var(--dark-grey, #232323);
+  text-align: center;
+  margin: 0;
+}
+
+.try-story__cover-wrap {
+  padding: 18px 18px 46px;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+  transform: rotate(-1deg);
+}
+
+.try-story__cover {
+  display: block;
+  width: 320px;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+
+.try-story__meta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 12px 0;
+  border-top: 1px solid #d8d4c8;
+  border-bottom: 1px solid #d8d4c8;
+  width: 100%;
+}
+
+.try-story__chip {
+  padding: 4px 14px;
+  background: #fff5e9;
+  border-radius: 999px;
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 13px;
+  color: #2c2c2c;
+}
+
+.try-story__blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+}
+
+.try-story__text p {
+  font-family: var(--font-lora, Lora), serif;
+  font-size: 16px;
+  line-height: 26px;
+  color: #2c2c2c;
+  margin: 0 0 12px;
+}
+
+.try-story__text p:first-of-type::first-letter {
+  font-family: var(--font-lora, Lora), serif;
+  font-size: 48px;
+  float: left;
+  line-height: 44px;
+  margin-right: 8px;
+  color: #232323;
+}
+
+.try-story__transcript-label {
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #848484;
+  margin-bottom: 8px;
+}
+
+.try-story__audio {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  background: #fff;
+  border-radius: 48px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+  flex-wrap: wrap;
+}
+
+.try-story__audio-native {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.try-story__media {
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.try-story__media img,
+.try-story__media video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Floating action bar — sits above the full-screen PreviewOverlay
+   (which is z-[70]). Fixed bottom-center so it always feels pinned. */
+.try-preview-actions {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 80;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.try-preview-actions .try-cta {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+/* ===== Inline story preview (/try/preview) — Figma 19292:31531 =====
+   Lives inside the marketing SiteHeader/SiteFooter chrome. Title on
+   top, polaroid cover below, chip row + divider, body blocks, audio,
+   image grid. A white pill-shaped dock at the bottom holds the two
+   action buttons. */
+
+.try-page--preview {
+  padding-bottom: 180px; /* reserve room for the floating dock */
+}
+
+.try-story-preview {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  padding-top: 8px;
+}
+
+.try-story-preview__title {
+  font-family: var(--font-lora, Lora), serif;
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 1.15;
+  color: var(--dark-grey, #232323);
+  text-align: center;
+  margin: 0;
+  max-width: 560px;
+}
+
+/* Polaroid — exact Figma specs (30.59544rem × 31.83156rem, slight
+   rotate, 0.0895rem radius, soft shadow). Photo inside is a square
+   centered in the frame with equal padding on all sides. */
+.try-story-preview__cover {
+  width: 22rem;
+  height: 22.9rem;
+  background: #fff;
+  padding: 16px;
+  border-radius: 0.0895rem;
+  box-shadow: 0 4.296px 5.728px 0 rgba(0, 0, 0, 0.25);
+  transform: rotate(-1.42deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.try-story-preview__cover img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+
+@media (max-width: 1024px) {
+  .try-story-preview__cover {
+    width: 18rem;
+    height: 18.75rem;
+  }
+}
+
+.try-story-preview__chips {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  width: 100%;
+  padding-left: 0;
+}
+
+.try-story-preview__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px;
+  background: #e6e3d9;
+  border-radius: 14.5px;
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 14px;
+  color: #000;
+}
+
+.try-story-preview__divider {
+  width: 100%;
+  height: 1px;
+  background: #d0cdc0;
+}
+
+.try-story-preview__blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: 100%;
+}
+
+/* Audio pill — full-width 66px tall rounded 48px. */
+.try-story-preview__audio {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  background: #fff;
+  border-radius: 48px;
+  min-height: 66px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+  flex-wrap: wrap;
+}
+
+.try-story-preview__play {
+  width: 39px;
+  height: 39px;
+  border-radius: 999px;
+  background: #fff5e9;
+  border: 1px solid #ef9849;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.try-story-preview__clock {
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-weight: 500;
+  font-size: 16px;
+  color: #565656;
+  margin-left: auto;
+}
+
+.try-story-preview__audio-native {
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* Body text — Lora 16/26, black. First text block gets a 32pt drop cap "L". */
+.try-story-preview__text p {
+  font-family: var(--font-lora, Lora), serif;
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 26px;
+  color: #000;
+  margin: 0 0 24px;
+}
+
+.try-story-preview__text p:last-child {
+  margin-bottom: 0;
+}
+
+.try-story-preview__text--dropcap p:first-child::first-letter {
+  font-family: var(--font-lora, Lora), serif;
+  font-size: 32px;
+  float: left;
+  line-height: 26px;
+  margin: 2px 8px 0 0;
+}
+
+.try-story-preview__tile-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  width: 100%;
+}
+
+.try-story-preview__tile {
+  overflow: hidden;
+  background: #efece4;
+  aspect-ratio: 1 / 1;
+}
+
+.try-story-preview__tile img,
+.try-story-preview__tile video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.try-story-preview__music {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+}
+
+.try-story-preview__music img {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.try-story-preview__music-track {
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  color: #232323;
+}
+
+.try-story-preview__music-artist {
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 13px;
+  color: #848484;
+}
+
+/* ===== Floating action dock =====
+   White pill container holding both buttons side by side, fixed to the
+   bottom of the viewport and horizontally centered. */
+.try-preview-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 12px 24px;
+  width: fit-content;
+  background: #fff;
+  border-radius: 61px;
+  box-shadow: 0 0 17.3px rgba(0, 0, 0, 0.25);
+}
+
+.try-preview-dock__save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px;
+  background: #ef9849;
+  color: #fff;
+  border-radius: 25px;
+  border: 0;
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 16px;
+  cursor: pointer;
+  transition: filter 160ms ease;
+}
+
+.try-preview-dock__save:hover:not([disabled]) {
+  filter: brightness(0.96);
+}
+
+.try-preview-dock__save[disabled] {
+  background: #e0d9c9;
+  cursor: not-allowed;
+}
+
+.try-preview-dock__pdf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 24px;
+  background: transparent;
+  color: #092e4a;
+  border: 1.5px solid #092e4a;
+  border-radius: 48px;
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.try-preview-dock__pdf:hover {
+  background: rgba(9, 46, 74, 0.06);
+}
+
+/* Mobile — dock becomes a full-width edge-to-edge bar. */
+@media (max-width: 640px) {
+  .try-page--preview {
+    padding-bottom: 160px;
+  }
+  .try-story-preview {
+    padding-top: 24px;
+    gap: 24px;
+  }
+  .try-story-preview__title {
+    font-size: 26px;
+  }
+  .try-story-preview__cover {
+    max-width: 320px;
+    padding: 12px;
+    transform: rotate(0deg);
+  }
+  .try-story-preview__text p {
+    font-size: 15px;
+    line-height: 24px;
+    margin-bottom: 18px;
+  }
+  .try-preview-dock {
+    left: 16px;
+    right: 16px;
+    transform: none;
+    width: auto;
+    flex-direction: column-reverse;
+    padding: 14px;
+    gap: 10px;
+    border-radius: 24px;
+  }
+  .try-preview-dock__save,
+  .try-preview-dock__pdf {
+    width: 100%;
+  }
+}
+
+/* ===== Print-only layout ===== */
+
+/* Hidden on screen; shown ONLY in the print viewport. */
+.try-print {
+  display: none;
+}
+
+@media print {
+  /* Kill everything the user sees on screen. */
+  .hp2 .site-header,
+  .hp2 .site-footer,
+  .try-preview-actions,
+  .try-preview-dock,
+  .try-story-preview,
+  .try-page,
+  .try-modal-backdrop {
+    display: none !important;
+  }
+  /* The PreviewOverlay is position:fixed z-[70] — hide it entirely in
+     the print viewport so the print layout gets the stage to itself. */
+  .fixed.inset-0 {
+    display: none !important;
+  }
+  .hp2 .try-main {
+    padding: 0 !important;
+    background: #f3f1eb !important;
+  }
+  html,
+  body {
+    background: #f3f1eb !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
+
+/* ===== Print story layout — mirrors mobile buildStoryPdf.js exactly =====
+   Letter 612×792pt, cream bg, polaroid cover at y=24, title at y=376,
+   author chip at y=417, body at y=465, footer hairline at y=751. */
+@media print {
+  @page {
+    size: letter;
+    margin: 0;
+  }
+
+  .try-print {
+    display: block;
+    position: relative;
+    width: 612pt;
+    height: 792pt;
+    background: #f3f1eb; /* CREAM */
+    overflow: hidden;
+    font-family: "Montserrat", "Plus Jakarta Sans", sans-serif;
+    color: #232323;
+    page-break-after: always;
+  }
+
+  /* --- 1. COVER POLAROID (matte + shadow + photo) --- */
+  .try-print__cover-shadow {
+    position: absolute;
+    left: 34pt;
+    top: 8pt;
+    width: 552pt;
+    height: 320pt;
+    background: rgba(0, 0, 0, 0.12);
+  }
+
+  .try-print__cover-matte {
+    position: absolute;
+    left: 30pt;
+    top: 4pt;
+    width: 552pt;
+    height: 320pt;
+    background: #ffffff;
+  }
+
+  .try-print__cover-slot {
+    position: absolute;
+    left: 10pt;
+    top: 10pt;
+    width: 532pt;
+    height: 300pt;
+    overflow: hidden;
+    background: #ededed; /* SURFACE_DEFAULT empty placeholder */
+  }
+
+  .try-print__cover-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* --- 2. TITLE (Lora Regular 24pt INK) + STORY COUNT PILL --- */
+  .try-print__title {
+    position: absolute;
+    left: 80pt;
+    right: 150pt;
+    top: 376pt;
+    margin: 0;
+    font-family: "Lora", serif;
+    font-weight: 400;
+    font-size: 24pt;
+    line-height: 1;
+    color: #232323;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .try-print__count-pill {
+    position: absolute;
+    right: 80pt;
+    top: 380pt;
+    width: 44pt;
+    height: 26pt;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #ededed;
+    border-radius: 13pt;
+    font-family: "Montserrat", sans-serif;
+    font-size: 10pt;
+    font-weight: 500;
+    color: #092e4a;
+  }
+
+  /* --- 3. AUTHOR CHIP (avatar + name + date) --- */
+  .try-print__chip {
+    position: absolute;
+    left: 80pt;
+    top: 417pt;
+    display: flex;
+    align-items: flex-start;
+    gap: 11pt;
+  }
+
+  .try-print__avatar {
+    width: 31pt;
+    height: 31pt;
+    border-radius: 50%;
+    background: #ededed;
+    flex-shrink: 0;
+  }
+
+  .try-print__chip-name {
+    font-family: "Montserrat", sans-serif;
+    font-size: 14pt;
+    font-weight: 500;
+    line-height: 18pt;
+    color: #232323;
+  }
+
+  .try-print__chip-date {
+    font-family: "Montserrat", sans-serif;
+    font-size: 10pt;
+    font-weight: 500;
+    line-height: 14pt;
+    color: #adadad; /* TEXT_MUTED */
+  }
+
+  /* --- 4. BODY COLUMN ---
+     First page body: y=465..y=740 (275pt tall) — cover + title + chip
+     occupy the rest.
+     Continuation pages: y=80..y=740 (660pt tall) — no cover / title /
+     chip, just body + footer. */
+  .try-print__body {
+    position: absolute;
+    left: 80pt;
+    top: 465pt;
+    width: 452pt;
+    max-height: 275pt;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 10pt;
+  }
+
+  .try-print__body--continuation {
+    top: 80pt;
+    max-height: 660pt;
+  }
+
+  /* Each .try-print article represents one printed page. */
+  .try-print + .try-print {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  /* Text block */
+  .try-print__text {
+    page-break-inside: avoid;
+  }
+
+  .try-print__text p {
+    font-family: "Montserrat", sans-serif;
+    font-size: 10pt;
+    font-weight: 500;
+    line-height: 14pt;
+    color: #232323;
+    margin: 0 0 10pt;
+  }
+
+  .try-print__text p:last-child {
+    margin-bottom: 0;
+  }
+
+  .try-print__transcript {
+    font-family: "Montserrat", sans-serif;
+    font-size: 7pt;
+    font-weight: 500;
+    letter-spacing: 1.5pt;
+    color: #848484;
+    margin-bottom: 4pt;
+  }
+
+  /* Audio pill — full body width 452pt, 44pt tall, radius 22pt */
+  .try-print__audio {
+    width: 452pt;
+    height: 44pt;
+    border-radius: 22pt;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    padding: 0 22pt;
+    gap: 14pt;
+    page-break-inside: avoid;
+  }
+
+  .try-print__audio-clock {
+    font-family: "Montserrat", sans-serif;
+    font-size: 13pt;
+    font-weight: 500;
+    color: #092e4a;
+    flex-shrink: 0;
+  }
+
+  .try-print__audio-wave {
+    flex: 1;
+    height: 22pt;
+    display: flex;
+    align-items: center;
+    gap: 1pt;
+  }
+
+  .try-print__audio-bar {
+    flex: 1;
+    background: #092e4a;
+    min-height: 2pt;
+    display: block;
+  }
+
+  .try-print__audio-bar--played {
+    background: #ef9849;
+  }
+
+  /* Image / video two-up tile row */
+  .try-print__tile-row {
+    display: grid;
+    grid-template-columns: 215pt 215pt;
+    gap: 14pt;
+    page-break-inside: avoid;
+  }
+
+  .try-print__tile {
+    width: 215pt;
+    height: 215pt;
+    border-radius: 10pt;
+    overflow: hidden;
+    background: #ededed;
+    position: relative;
+  }
+
+  .try-print__tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .try-print__tile--empty {
+    background: transparent;
+  }
+
+  .try-print__play-overlay {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 52pt;
+    height: 52pt;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.5);
+    /* Play triangle via inner polygon approximation */
+  }
+
+  .try-print__play-overlay::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-40%, -50%);
+    width: 0;
+    height: 0;
+    border-left: 16pt solid #232323;
+    border-top: 11pt solid transparent;
+    border-bottom: 11pt solid transparent;
+  }
+
+  /* Music block — appears at the bottom of the body column */
+  .try-print__music {
+    display: flex;
+    align-items: center;
+    gap: 10pt;
+    padding-top: 10pt;
+    border-top: 0.5pt solid #d0d5dd;
+    page-break-inside: avoid;
+  }
+
+  .try-print__music-art {
+    width: 36pt;
+    height: 36pt;
+    border-radius: 4pt;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .try-print__music-track {
+    font-family: "Montserrat", sans-serif;
+    font-size: 10pt;
+    font-weight: 500;
+    line-height: 13pt;
+    color: #232323;
+  }
+
+  .try-print__music-artist {
+    font-family: "Montserrat", sans-serif;
+    font-size: 8pt;
+    font-weight: 500;
+    color: #848484;
+  }
+
+  /* --- 5. FOOTER (hairline + logo + wordmark + page number) --- */
+  .try-print__footer {
+    position: absolute;
+    left: 81pt;
+    right: 81pt;
+    bottom: 28pt;
+    border-top: 0.8pt solid #d0d5dd;
+    padding-top: 11pt;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .try-print__logo {
+    width: 86pt;
+    height: 15pt;
+    display: block;
+    flex-shrink: 0;
+    /* Force print to actually render the vector colors even if the user
+       hasn't ticked "Background graphics". Combined with the html-level
+       print-color-adjust rule, this guarantees the footer brand lands on
+       the PDF with full saturation. */
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .try-print__pageno {
+    font-family: "Montserrat", sans-serif;
+    font-size: 10pt;
+    font-weight: 500;
+    color: #a5a5a5;
+  }
+}
+
+@media (max-width: 1024px) {
+  .try-story__cover {
+    width: 280px;
+  }
+}
+
+@media (max-width: 640px) {
+  .try-story__title {
+    font-size: 26px;
+  }
+  .try-story__cover {
+    width: 240px;
+  }
+  .try-story__text p:first-of-type::first-letter {
+    font-size: 36px;
+    line-height: 32px;
+  }
+  .try-preview-actions {
+    flex-direction: column;
+    align-items: stretch;
+    bottom: 12px;
+  }
+  .try-preview-actions .try-cta {
+    width: 100%;
+  }
+}
+
+/* ===== Details (step 2) layout ===== */
+.try-details__header {
+  max-width: 560px;
+}
+
+.try-details__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 56px;
+  margin-top: 40px;
+  align-items: start;
+}
+
+.try-details__left {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.try-chip-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 420px;
+}
+
+.try-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  background: #e6e3d9;
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 15px;
+  color: #848484;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.try-chip--filled {
+  color: #2c2c2c;
+  background: #dcd8c9;
+}
+
+.try-chip--active {
+  background: #dcd8c9;
+  color: #232323;
+}
+
+.try-chip-popover {
+  background: #fff;
+  border-radius: 14px;
+  padding: 12px;
+  margin-top: -4px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+.try-chip-popover__input,
+.try-chip-popover__select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d8d4c8;
+  border-radius: 10px;
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 15px;
+  background: #fff;
+  color: #2c2c2c;
+  outline: none;
+}
+
+.try-chip-popover--people {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.try-people-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.try-person-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: #f3f1eb;
+  border-radius: 999px;
+  font-size: 13px;
+  color: #2c2c2c;
+}
+
+.try-person-pill button {
+  background: transparent;
+  border: 0;
+  color: #848484;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.try-people-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto auto;
+  gap: 8px;
+}
+
+.try-cta--small {
+  padding: 8px 16px;
+  font-size: 14px;
+  height: auto;
+}
+
+/* Polaroid cover */
+.try-polaroid {
+  display: block;
+  width: 100%;
+  max-width: 380px;
+  padding: 18px;
+  background: #fff;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+  transform: rotate(1.5deg);
+  cursor: pointer;
+  transition: transform 180ms ease;
+}
+
+.try-polaroid:hover {
+  transform: rotate(0deg);
+}
+
+.try-polaroid__window {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #e6e3d9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.try-polaroid__window img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.try-polaroid__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.try-polaroid__cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  background: #fff;
+  border: 1px solid #c9c6ba;
+  border-radius: 999px;
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 14px;
+  color: #232323;
+}
+
+.try-details__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 48px;
+}
+
+.try-privacy {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 14px;
+  color: #2c2c2c;
+  margin: 0;
+}
+
+.try-cta--preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .try-details__grid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .try-details__right {
+    display: flex;
+    justify-content: center;
+  }
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .try-details__footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .try-privacy {
+    justify-content: center;
+    text-align: center;
+  }
+  .try-cta--preview {
+    width: 100%;
+    justify-content: center;
+  }
+  .try-polaroid {
+    transform: rotate(0deg);
+    padding: 14px;
+  }
+  .try-people-form {
+    grid-template-columns: 1fr 1fr;
+  }
+  .try-people-form .try-cta--small {
+    grid-column: span 1;
+  }
+}
+
+/* ===== Capture layout ===== */
+.try-capture__header {
+  max-width: 820px;
+}
+
+.try-title-input {
+  display: block;
+  width: 100%;
+  max-width: 760px;
+  margin-top: 32px;
+  padding: 10px 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #c9c6ba;
+  font-family: var(--font-lora, Lora), serif;
+  font-size: 20px;
+  color: var(--dark-grey, #232323);
+  outline: none;
+}
+
+/* Override .hp2 :focus-visible (orange outline) from HomePage.css —
+   blanket suppression for every form input/textarea/select inside the
+   marketing-site chrome. Keeps the orange outline on actual CTA anchor
+   buttons (which are what the hp2 outline was designed for) but drops
+   it from any text/search field, including the MusicPickerModal that
+   gets ported in from the authed composer. */
+.hp2 input:focus,
+.hp2 input:focus-visible,
+.hp2 textarea:focus,
+.hp2 textarea:focus-visible,
+.hp2 select:focus,
+.hp2 select:focus-visible {
+  outline: none;
+  box-shadow: none;
+  border-color: #c9c6ba;
+}
+
+.hp2 .try-title-input:focus,
+.hp2 .try-title-input:focus-visible {
+  outline: none;
+  box-shadow: none;
+  border-bottom-color: #232323;
+}
+
+.hp2 .try-block__textarea:focus,
+.hp2 .try-block__textarea:focus-visible,
+.hp2 .try-block__play:focus,
+.hp2 .try-block__play:focus-visible,
+.hp2 .try-block__remove:focus,
+.hp2 .try-block__remove:focus-visible,
+.hp2 .try-icon-btn:focus,
+.hp2 .try-icon-btn:focus-visible,
+.hp2 .try-stage__trash:focus,
+.hp2 .try-stage__trash:focus-visible,
+.hp2 .try-stage__next:focus,
+.hp2 .try-stage__next:focus-visible,
+.hp2 .try-block-row__handle:focus,
+.hp2 .try-block-row__handle:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.try-title-input::placeholder {
+  color: #848484;
+}
+
+.try-capture__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 342px;
+  gap: 48px;
+  align-items: stretch;
+}
+
+.try-capture__main {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.try-capture__main .try-capture__header {
+  margin-bottom: 8px;
+}
+
+.try-capture__hint {
+  text-align: center;
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 15px;
+  color: #848484;
+  margin: 24px 0 0;
+}
+
+.try-capture__footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+/* ===== Blocks ===== */
+.try-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.try-block {
+  position: relative;
+  background: #fff;
+  border-radius: 18px;
+  padding: 16px 44px 16px 20px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+}
+
+.try-block--text {
+  padding-top: 20px;
+}
+
+.try-block__label {
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #848484;
+  margin-bottom: 6px;
+}
+
+.try-block__textarea {
+  width: 100%;
+  min-height: 72px;
+  background: transparent;
+  border: 0;
+  outline: none;
+  resize: vertical;
+  font-family: var(--font-lora, Lora), serif;
+  font-size: 16px;
+  line-height: 26px;
+  color: #000;
+}
+
+.try-block__remove {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #f1efea;
+  border: 0;
+  color: #565656;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.try-block--audio {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 44px 14px 16px;
+  border-radius: 48px;
+}
+
+.try-block--audio .try-waveform {
+  max-width: 280px;
+}
+
+.try-block__play {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: #fff5e9;
+  border: 1px solid #ef9849;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.try-block__clock {
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 14px;
+  color: #565656;
+  margin-left: auto;
+  padding-right: 4px;
+}
+
+.try-block--media {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+.try-block__media,
+.try-block__media-skeleton {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: cover;
+}
+
+.try-block__media-skeleton {
+  aspect-ratio: 4 / 3;
+  background: linear-gradient(90deg, #ede9df 0%, #f3f1eb 50%, #ede9df 100%);
+  background-size: 200% 100%;
+  animation: try-skel 1.4s linear infinite;
+}
+
+@keyframes try-skel {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+/* ===== Unified stage (empty + recording + paused + compose) =====
+   Mirrors the authed in-app composer's canvas layout (see
+   StoryComposer.tsx AnimatedRing lines 4276-4295 + useComposerPhase.ts
+   COMPOSER_GEOMETRY). The stage is a fixed-height relative canvas with
+   each element positioned by percentage so morphs are proportional:
+     - Ring: top: 32% (idle, scale 0.72)  →  calc(100% - 72px) (active, scale 0.42)
+     - Waveform: top: 24% (active only)
+     - Hint: top: calc(66% - 92px) (idle only)
+     - Pill row: bottom of stage; central gap 24px → 112px during active
+   Morph: 640ms cubic-bezier(0.22, 1, 0.36, 1). Status cascades in at 380ms. */
+
+.try-stage {
+  position: relative;
+  /* Explicit height per phase so the ring/hint/icon percentages land
+     predictably and we don't leave dead space below the audio blocks
+     in compose. 420px is only needed in empty state (big ring + hint). */
+  height: 420px;
+  width: 100%;
+  flex-shrink: 0;
+  margin-top: 16px;
+  transition: height 540ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.try-stage[data-phase="recording"],
+.try-stage[data-phase="paused"] {
+  height: 360px;
+}
+
+.try-stage[data-phase="compose"] {
+  height: 100px;
+}
+
+@media (max-width: 640px) {
+  .try-stage {
+    height: 360px;
+  }
+  .try-stage[data-phase="recording"],
+  .try-stage[data-phase="paused"] {
+    height: 320px;
+  }
+  .try-stage[data-phase="compose"] {
+    height: 84px;
+  }
+}
+
+/* --- Controls (label + timer + waveform row w/ trash + next) ---
+   Figma 19277-30740: "Recording" label at y≈617, "0:34" timer at y≈641,
+   row (trash+waveform+arrow) at y≈720. Normalized here with top:0 + gaps
+   so the whole controls block sits in the upper portion of the stage,
+   leaving room below for the icon row + ring. */
+.try-stage__controls {
+  position: absolute;
+  left: 50%;
+  top: 24px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.try-stage__controls[data-visible="true"] {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 380ms;
+}
+
+.try-stage__label {
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 14px;
+  color: #d95f3b;
+}
+
+.try-stage__clock {
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 22px;
+  color: #000;
+}
+
+/* Trash + waveform + next sit on a single horizontal row below the
+   label/clock. Waveform expands to take the available middle width. */
+.try-stage__row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 20px;
+  width: 100%;
+  max-width: 420px;
+}
+
+.try-stage__row-wave {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .try-stage__row {
+    gap: 10px;
+  }
+}
+
+.try-stage__trash,
+.try-stage__next {
+  background: transparent;
+  border: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 150ms ease;
+}
+
+.try-stage__next {
+  border: 1px solid #c9c6ba;
+}
+
+.try-stage__trash:hover,
+.try-stage__next:hover:not([disabled]) {
+  background: #efece4;
+}
+
+.try-stage__next[disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* --- Hint (idle only) — sits in the band between the ring's visual
+     bottom and the pill row. Positioned by a fixed percent so the gap
+     to the ring is visually small. --- */
+.try-stage__hint {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 15px;
+  color: #848484;
+  text-align: center;
+  white-space: nowrap;
+  opacity: 1;
+  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.try-stage__hint[data-visible="false"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* --- Pill row — anchored at stage bottom. Explicit width-fit-content so
+     the flex container hugs its children and stays centered via translateX,
+     regardless of the stage's actual rendered width. --- */
+.try-stage__icons {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 48px;
+  white-space: nowrap;
+}
+
+.try-stage__slot {
+  /* Central gap in the pill row. Negative horizontal margins cancel out
+     the adjacent flex gaps in idle state so the image-to-text visual gap
+     equals every other pair's 48px. On active state, margins return to 0
+     and width expands to 112px, pushing image/text apart to receive the
+     descending ring. Both transition together. */
+  width: 0;
+  height: 40px;
+  margin-left: -24px;
+  margin-right: -24px;
+  transition: width 540ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin 540ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.try-stage[data-phase="recording"] .try-stage__slot,
+.try-stage[data-phase="paused"] .try-stage__slot,
+.try-stage[data-phase="compose"] .try-stage__slot {
+  width: 112px;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.try-icon-btn {
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #232323;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.try-icon-btn:hover {
+  opacity: 0.7;
+}
+
+.try-icon-btn:active {
+  transform: scale(0.94);
+}
+
+/* --- Persistent ring — absolutely positioned; morphs `top` + `transform`.
+       Mirrors AnimatedRing in StoryComposer.tsx:4276-4295.
+       Native RecordingCircles box is ~200×200; scale applied via transform. */
+.try-stage__ring {
+  position: absolute;
+  left: 50%;
+  top: 32%;
+  width: 200px;
+  height: 200px;
+  margin-left: -100px;
+  transform: translateY(-50%) scale(0.72);
+  transform-origin: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: top 640ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 640ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2;
+}
+
+.try-stage[data-phase="recording"] .try-stage__ring,
+.try-stage[data-phase="paused"] .try-stage__ring,
+.try-stage[data-phase="compose"] .try-stage__ring {
+  /* Align the ring's visual centre with the icon row's centre so it sits
+     INLINE in the central slot rather than floating above it. Icons are
+     40px tall anchored at bottom:0, so their centre sits 20px above the
+     stage bottom. */
+  top: calc(100% - 20px);
+  transform: translateY(-50%) scale(0.42);
+}
+
+@media (max-width: 640px) {
+  .try-stage[data-phase="recording"] .try-stage__ring,
+  .try-stage[data-phase="paused"] .try-stage__ring,
+  .try-stage[data-phase="compose"] .try-stage__ring {
+    top: calc(100% - 18px);
+  }
+  .try-stage__icons {
+    gap: 24px;
+  }
+  .try-stage__slot {
+    width: 0;
+    margin-left: -12px;
+    margin-right: -12px;
+  }
+  .try-stage[data-phase="recording"] .try-stage__slot,
+  .try-stage[data-phase="paused"] .try-stage__slot,
+  .try-stage[data-phase="compose"] .try-stage__slot {
+    width: 92px;
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+
+/* ===== Inspiration rail ===== */
+/* Grid is `align-items: stretch`, so the aside's GRID CELL height matches
+   the tallest sibling (the main column). `align-self: start` keeps the
+   aside at its natural content height inside that cell — giving the
+   sticky position real scroll range inside the cell. */
+.try-capture__rail {
+  position: sticky;
+  top: 32px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.try-rail__title {
+  font-family: var(--font-lora, Lora), serif;
+  font-weight: 500;
+  font-size: 22px;
+  color: var(--dark-grey, #232323);
+  margin: 0;
+}
+
+.try-rail__panel {
+  background: #e6e3d9;
+  border-radius: 0;
+  padding: 24px 24px 20px;
+}
+
+.try-rail__footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+/* Music pill — pinned at the top of the composer, above the reorderable
+   blocks, below the title. Non-draggable (no handle), always sits in
+   this fixed slot. */
+.try-music-pill {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 20px;
+  background: #fff;
+  border-radius: 48px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+  /* Lines up visually with block rows (which have a 32px wide handle
+     gutter on their left) so the pill feels in-column with the blocks
+     beneath it. */
+  margin-left: 32px;
+  position: relative;
+}
+
+.try-music-pill__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: #fff5e9;
+  border: 1px solid #ef9849;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #ef9849;
+}
+
+.try-music-pill__icon svg {
+  width: 22px;
+  height: 22px;
+  stroke: #ef9849;
+}
+
+.try-music-pill__artwork {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  display: block;
+}
+
+.try-music-pill__meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.try-music-pill__track {
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  color: #232323;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.try-music-pill__artist {
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 13px;
+  color: #848484;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.try-music-pill__remove {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #f1efea;
+  border: 0;
+  color: #565656;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+@media (max-width: 640px) {
+  .try-music-pill {
+    margin-left: 0;
+    padding: 10px 16px;
+  }
+}
+
+.try-rail__list {
+  list-style: none;
+  padding: 0 8px 0 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-height: 275px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b9b6ad transparent;
+}
+
+.try-rail__list::-webkit-scrollbar {
+  width: 6px;
+}
+.try-rail__list::-webkit-scrollbar-thumb {
+  background: #b9b6ad;
+  border-radius: 999px;
+}
+.try-rail__list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.try-rail__list li {
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-style: italic;
+  font-size: 15px;
+  color: #2c2c2c;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #cfccc1;
+}
+
+.try-rail__list li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+/* ===== Tablet ===== */
+@media (max-width: 1024px) {
+  .try-capture__grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .try-capture__rail-cell {
+    min-height: 0;
+  }
+  .try-capture__rail {
+    position: static;
+  }
+  .try-stage__icons {
+    gap: 32px;
+  }
+}
+
+/* ===== Mobile ===== */
+@media (max-width: 640px) {
+  .try-title-input {
+    font-size: 18px;
+    margin-top: 24px;
+  }
+  .try-capture__grid {
+    margin-top: 32px;
+    gap: 24px;
+  }
+  .try-stage__icons {
+    gap: 24px;
+  }
+  .try-icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+  .try-block {
+    padding: 14px 40px 14px 16px;
+  }
+  .try-block__textarea {
+    font-size: 15px;
+    line-height: 24px;
+  }
+  .try-block--audio .try-waveform {
+    max-width: 180px;
+  }
+  .try-capture__footer {
+    justify-content: center;
+    position: sticky;
+    bottom: 12px;
+  }
+  .try-capture__footer .try-cta {
+    width: 100%;
+  }
+}
+
+/* ===== Waveform ===== */
+.try-waveform {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 72px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.try-waveform__bar {
+  width: 3px;
+  border-radius: 999px;
+  transition: height 90ms linear, background 180ms linear;
+}
+
+/* ===== Sortable block rows ===== */
+.try-block-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+}
+
+.try-block-row__handle {
+  margin-top: 14px;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: #9b998f;
+  cursor: grab;
+  touch-action: none;
+  flex-shrink: 0;
+}
+
+.try-block-row__handle:active {
+  cursor: grabbing;
+}
+
+.try-block-row__body {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .try-block-row__handle {
+    margin-top: 10px;
+  }
+}
+
+/* ===== Conflict modal ===== */
+.try-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(35, 35, 35, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 100;
+  backdrop-filter: blur(2px);
+}
+
+.try-modal {
+  background: #fff;
+  border-radius: 24px;
+  padding: 32px;
+  max-width: 440px;
+  width: 100%;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+}
+
+.try-modal__title {
+  font-family: var(--font-lora, Lora), serif;
+  font-weight: 500;
+  font-size: 24px;
+  line-height: 1.15;
+  color: var(--dark-grey, #232323);
+  margin: 0 0 12px;
+}
+
+.try-modal__body {
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  font-size: 15px;
+  line-height: 22px;
+  color: #2c2c2c;
+  margin: 0 0 24px;
+}
+
+.try-modal__actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .try-modal {
+    padding: 24px;
+    border-radius: 20px;
+  }
+  .try-modal__title {
+    font-size: 20px;
+  }
+  .try-modal__actions {
+    flex-direction: column-reverse;
+  }
+  .try-modal__actions .try-cta {
+    width: 100%;
+  }
+}

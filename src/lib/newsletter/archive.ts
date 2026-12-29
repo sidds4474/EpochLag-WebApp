@@ -52,7 +52,7 @@ export type Section =
       kind: "image";
       src: string;
       alt: string;
-      width?: "default" | "wide";
+      width?: "small" | "default" | "wide";
       rounded?: boolean;
       // Optional art-directed mobile crop. When set, shown below the sm
       // breakpoint instead of src — used when the designer provides a
@@ -132,6 +132,75 @@ const definition: Section = {
 };
 
 export const ARCHIVE: Issue[] = [
+  {
+    slug: "issue-13",
+    number: 13,
+    date: "December 29, 2026",
+    dateISO: "2026-12-29",
+    title: "Every tradition has a story.",
+    teaser:
+      "The ornaments, the recipes, the little rituals. Every tradition has a story.",
+    cover: "/newsletters/issue-13/hero.jpg",
+    sections: [
+      {
+        kind: "image",
+        src: "/newsletters/issue-13/hero.jpg",
+        alt: "A toddler reaching up to touch a red ornament on a Christmas tree",
+        width: "default",
+        rounded: false,
+      },
+      {
+        kind: "paragraph",
+        text: "The ornaments we hang every year. The recipes passed down through generations. The movies we watch, the songs we sing, and the little rituals that make Christmas feel like Christmas.",
+      },
+      {
+        kind: "paragraph",
+        text: "Some traditions have been part of our lives for as long as we can remember. But have you ever wondered how they began?",
+      },
+      {
+        kind: "paragraph",
+        text: "Maybe a favorite recipe came from a grandparent. Or a family tradition started long before you were born.",
+      },
+      {
+        kind: "paragraph",
+        text: "This Christmas, discover the stories behind your traditions.",
+        bold: true,
+      },
+      {
+        kind: "paragraph",
+        text: "Ask your loved ones about the Christmases they grew up with, the traditions they remember, and the memories they’ve carried with them.",
+      },
+      {
+        kind: "paragraph",
+        text: "Here’s a question to get you started:",
+      },
+      {
+        kind: "image",
+        src: "/newsletters/issue-13/inspo.png",
+        alt: "A Holiday prompt card: What’s a Christmas tradition from your childhood that you still cherish?",
+        width: "small",
+        rounded: false,
+      },
+      {
+        kind: "paragraph",
+        text: "With Epoch Lag, you can send thoughtful questions to your loved ones, hear their answers in their own voices, and preserve those stories to revisit and share.",
+      },
+      {
+        kind: "paragraph",
+        text: "Because traditions are about more than what we do every year. They’re about the people and stories that make them meaningful.",
+      },
+      {
+        kind: "ctaButton",
+        label: "Ask About a Tradition",
+        href: "/",
+      },
+      {
+        kind: "paragraph",
+        align: "center",
+        text: "Happy Holidays, — The Epoch Lag Team",
+      },
+    ],
+  },
   {
     slug: "issue-12",
     number: 12,

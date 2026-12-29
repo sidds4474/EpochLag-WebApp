@@ -9,7 +9,12 @@
 export type Section =
   | { kind: "definition"; pronunciation: string; body: string[] }
   | { kind: "heading"; text: string }
-  | { kind: "paragraph"; text: string; align?: "left" | "center" }
+  | {
+      kind: "paragraph";
+      text: string;
+      align?: "left" | "center";
+      bold?: boolean;
+    }
   | {
       kind: "linkParagraph";
       prefix: string;
@@ -49,6 +54,10 @@ export type Section =
       alt: string;
       width?: "default" | "wide";
       rounded?: boolean;
+      // Optional art-directed mobile crop. When set, shown below the sm
+      // breakpoint instead of src — used when the designer provides a
+      // tighter mobile re-crop so small-screen content stays readable.
+      mobileSrc?: string;
     }
   | { kind: "gallery"; images: { src: string; alt: string }[] }
   | { kind: "steps"; items: string[] }
@@ -123,6 +132,65 @@ const definition: Section = {
 };
 
 export const ARCHIVE: Issue[] = [
+  {
+    slug: "issue-12",
+    number: 12,
+    date: "December 24, 2026",
+    dateISO: "2026-12-24",
+    title: "All the little things that make Christmas magical.",
+    teaser:
+      "Remember how it all felt? Take a little trip down memory lane this Christmas.",
+    cover: "/newsletters/issue-12/hero.jpg",
+    sections: [
+      {
+        kind: "image",
+        src: "/newsletters/issue-12/hero.jpg",
+        alt: "A Christmas tree glowing with lights in a warm living room",
+        width: "default",
+        rounded: false,
+      },
+      {
+        kind: "paragraph",
+        text: "The excitement of decorating the tree. The twinkling lights. The Christmas movies you’d watch over and over. The anticipation of waking up on Christmas morning.",
+      },
+      {
+        kind: "paragraph",
+        text: "Remember how it all felt?",
+      },
+      {
+        kind: "paragraph",
+        text: "For many of us, Christmas holds some of our most cherished childhood memories. The little traditions, familiar sounds, and moments that made the season feel so special. And while we may grow older, those memories stay with us.",
+      },
+      {
+        kind: "paragraph",
+        text: "This Christmas, take a little trip down memory lane.",
+        bold: true,
+      },
+      {
+        kind: "paragraph",
+        text: "With Epoch Lag, you can revisit your favorite childhood memories, tell the stories behind them in your own voice, and bring them to life with photos, videos, music, and more.",
+      },
+      {
+        kind: "image",
+        src: "/newsletters/issue-12/strip.jpg",
+        mobileSrc: "/newsletters/issue-12/strip-m.jpg",
+        alt: "Three childhood Christmas memories as polaroids: 22 Dec 1995, 24 Dec 1998 with the note “Grandma with aunt Suzan”, and 25 Dec 2001 with a voice recording",
+        width: "wide",
+        rounded: false,
+      },
+      {
+        kind: "paragraph",
+        text: "Because the magic of Christmas isn’t just in the moments we create. It’s also in the ones we remember.",
+      },
+      {
+        kind: "paragraph",
+        align: "center",
+        bold: true,
+        text: "Tell your Christmas story",
+      },
+      { kind: "appBadges" },
+    ],
+  },
   {
     slug: "issue-11",
     number: 11,

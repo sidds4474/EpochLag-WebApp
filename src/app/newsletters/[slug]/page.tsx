@@ -110,7 +110,7 @@ function renderSection(section: Section, index: number) {
       return (
         <p
           key={index}
-          className={`mt-[14px] md:mt-[16px] font-montserrat text-primary-blue text-[14px] md:text-[16px] leading-[170%] ${section.align === "center" ? "text-center" : ""}`}
+          className={`mt-[14px] md:mt-[16px] font-montserrat text-primary-blue text-[14px] md:text-[16px] leading-[170%] ${section.align === "center" ? "text-center" : ""} ${section.bold ? "font-semibold" : ""}`}
         >
           {section.text}
         </p>
@@ -402,13 +402,36 @@ function renderSection(section: Section, index: number) {
           key={index}
           className={`mt-[20px] md:mt-[24px] mx-auto overflow-hidden bg-white ${section.rounded === false ? "" : "rounded-[16px]"} ${section.width === "wide" ? "sm:max-w-[760px]" : "sm:max-w-[440px]"}`}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={section.src}
-            alt={section.alt}
-            className="w-full h-auto object-contain"
-            loading="lazy"
-          />
+          {section.mobileSrc ? (
+            <>
+              <div className="block sm:hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={section.mobileSrc}
+                  alt={section.alt}
+                  className="w-full h-auto object-contain"
+                  loading="lazy"
+                />
+              </div>
+              <div className="hidden sm:block">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={section.src}
+                  alt={section.alt}
+                  className="w-full h-auto object-contain"
+                  loading="lazy"
+                />
+              </div>
+            </>
+          ) : (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={section.src}
+              alt={section.alt}
+              className="w-full h-auto object-contain"
+              loading="lazy"
+            />
+          )}
         </div>
       );
     case "gallery":

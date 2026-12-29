@@ -65,6 +65,15 @@ export type Section =
       kind: "featureList";
       items: { lead: string; body: string }[];
     }
+  | {
+      kind: "iconFeatures";
+      items: {
+        icon: { src: string; alt: string };
+        iconWidth?: number;
+        title: string;
+        body: string;
+      }[];
+    }
   | { kind: "pullquote"; text: string }
   | { kind: "ctaButton"; label: string; href: string }
   | { kind: "appBadges" }
@@ -132,6 +141,88 @@ const definition: Section = {
 };
 
 export const ARCHIVE: Issue[] = [
+  {
+    slug: "issue-14",
+    number: 14,
+    date: "December 29, 2026",
+    dateISO: "2026-12-29",
+    title: "Today’s moments. Tomorrow’s memories.",
+    teaser:
+      "It’s the little moments that make Christmas special. Capture the whole story.",
+    cover: "/newsletters/issue-14/hero.jpg",
+    sections: [
+      {
+        kind: "image",
+        src: "/newsletters/issue-14/hero.jpg",
+        alt: "A little boy in overalls with his arms raised, sitting beside a Christmas tree and a red stocking",
+        width: "default",
+        rounded: false,
+      },
+      {
+        kind: "paragraph",
+        text: "The laughter around the table. The familiar songs playing in the background. The excitement of opening presents. The stories you’ve heard a hundred times but never get tired of hearing.",
+      },
+      {
+        kind: "paragraph",
+        text: "It’s the little moments that make Christmas special. And often, they’re the ones we wish we could revisit years later.",
+      },
+      {
+        kind: "paragraph",
+        text: "This Christmas, capture the whole story.",
+        bold: true,
+      },
+      {
+        kind: "paragraph",
+        text: "With Epoch Lag, you can preserve the moments that matter in more ways than one.",
+      },
+      {
+        kind: "iconFeatures",
+        items: [
+          {
+            icon: {
+              src: "/newsletters/issue-14/record.png",
+              alt: "A record button with a microphone",
+            },
+            iconWidth: 84,
+            title: "Record their voices.",
+            body: "Capture a loved one telling a story while you’re together, or invite them to answer a question in their own voice.",
+          },
+          {
+            icon: {
+              src: "/newsletters/issue-14/tags.png",
+              alt: "Places, People and Date tags",
+            },
+            iconWidth: 119,
+            title: "Bring your memories to life.",
+            body: "Add photos, videos, music, dates, and places to remember not just what happened, but how it felt.",
+          },
+          {
+            icon: {
+              src: "/newsletters/issue-14/avatars.png",
+              alt: "Photos of two family members and 3 more",
+            },
+            iconWidth: 95,
+            title: "Keep your loved ones close.",
+            body: "Save your memories in a private space and share them with the friends and family who matter most.",
+          },
+        ],
+      },
+      {
+        kind: "paragraph",
+        text: "Because one day, the Christmas you’re celebrating right now will be a memory you’ll want to return to.",
+      },
+      {
+        kind: "ctaButton",
+        label: "Capture a Christmas Memory",
+        href: "/",
+      },
+      {
+        kind: "paragraph",
+        align: "center",
+        text: "Merry Christmas, — The Epoch Lag Team",
+      },
+    ],
+  },
   {
     slug: "issue-13",
     number: 13,

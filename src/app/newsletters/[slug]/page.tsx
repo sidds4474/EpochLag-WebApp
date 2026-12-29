@@ -485,6 +485,35 @@ function renderSection(section: Section, index: number) {
           ))}
         </ul>
       );
+    case "iconFeatures":
+      return (
+        <ul
+          key={index}
+          className="mt-[24px] md:mt-[32px] divide-y divide-[#C9C9C9] border-y border-[#C9C9C9]"
+        >
+          {section.items.map((item, i) => (
+            <li
+              key={i}
+              className="py-[20px] md:py-[24px] grid grid-cols-[96px_1fr] md:grid-cols-[140px_1fr] gap-[16px] md:gap-[24px] items-center"
+            >
+              <div className="flex items-center justify-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={item.icon.src}
+                  alt={item.icon.alt}
+                  style={item.iconWidth ? { width: item.iconWidth } : undefined}
+                  className="h-auto object-contain max-w-full"
+                  loading="lazy"
+                />
+              </div>
+              <div className="font-montserrat text-primary-blue text-[14px] md:text-[16px] leading-[170%]">
+                <p className="font-semibold">{item.title}</p>
+                <p className="mt-[4px] md:mt-[6px]">{item.body}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      );
     case "pullquote":
       return (
         <blockquote

@@ -9,6 +9,7 @@ import {
 import { subscribeToNewsletter } from "../../lib/newsletter/api";
 import SiteHeader from "./SiteHeader";
 import SiteFooter from "./SiteFooter";
+import NewsletterCarousel from "./NewsletterCarousel";
 import { useSiteChrome } from "./useSiteChrome";
 import "./HomePage.css";
 
@@ -300,6 +301,7 @@ export default function HomePage() {
       [".about-body|p", 90, 150],
       [".faq-intro|p, .btn", 90, 200],
       [".faq-list|details", 45, 150],
+      [".nl-preview|.nl-preview-head, .nl-card", 110, 150],
       [".loop|p, .arrow-link, .signup", 90, 200],
       [".cta-inner|p, .badges, .qr, .qr-caption, .btn--mobile", 80, 250],
     ],
@@ -815,6 +817,8 @@ export default function HomePage() {
             </a>
           </div>
         </section>
+
+        <NewsletterCarousel />
 
         {/* Final CTA */}
         <section className="cta" id="get-app">

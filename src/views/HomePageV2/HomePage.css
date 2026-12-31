@@ -740,6 +740,43 @@
   .hp2 .loop--archive{padding-bottom:48px}
 }
 
+/* ====================== Newsletter preview carousel (homepage) ====================== */
+.hp2 .nl-preview{padding:48px 0 24px}
+.hp2 .nl-preview-head{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:24px}
+.hp2 .nl-preview-head h2{font-size:28px;line-height:1.15}
+.hp2 .nl-preview-head h2{margin:0}
+.hp2 .nl-preview-ctrls{display:flex;gap:12px;flex-shrink:0}
+.hp2 .nl-arrow{appearance:none;background:#E6E3D9;border:none;width:44px;height:44px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .2s ease,background-color .2s ease,opacity .2s ease;padding:0}
+.hp2 .nl-arrow svg{width:16px;height:12px}
+.hp2 .nl-arrow:hover:not(:disabled){background:#DAD6C8}
+.hp2 .nl-arrow:active:not(:disabled){transform:scale(.96)}
+.hp2 .nl-arrow:disabled{opacity:.35;cursor:not-allowed}
+.hp2 .nl-arrow:focus-visible{outline:2px solid var(--orange-deep);outline-offset:3px}
+.hp2 .nl-carousel{display:flex;gap:20px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;-ms-overflow-style:none;touch-action:pan-x;padding:8px 0 16px}
+.hp2 .nl-carousel::-webkit-scrollbar{display:none}
+.hp2 .nl-carousel > .nl-card{flex:0 0 calc((100% - 40px) / 3);scroll-snap-align:start}
+.hp2 .nl-carousel .nl-date{margin-top:18px;font-size:13px}
+.hp2 .nl-carousel .nl-title{font-size:19px;margin-top:6px}
+.hp2 .nl-carousel .nl-link{margin-top:12px}
+@media (max-width:1024px){
+  .hp2 .nl-preview{padding:36px 0 20px}
+  .hp2 .nl-preview-head{margin-bottom:20px}
+  .hp2 .nl-preview-head h2{font-size:24px}
+  .hp2 .nl-carousel{gap:24px}
+  .hp2 .nl-carousel > .nl-card{flex:0 0 calc((100% - 24px) / 2)}
+}
+@media (max-width:720px){
+  .hp2 .nl-preview{padding:28px 0 16px}
+  .hp2 .nl-preview-head{margin-bottom:16px}
+  .hp2 .nl-preview-head h2{font-size:22px}
+  .hp2 .nl-preview-ctrls{display:none}
+  .hp2 .nl-carousel{gap:16px}
+  .hp2 .nl-carousel > .nl-card{flex:0 0 70%}
+}
+@media (prefers-reduced-motion:reduce){
+  .hp2 .nl-carousel{scroll-behavior:auto}
+}
+
 /* Newsletter issue content — the base hp2 typography above is written with
    :where() so any Tailwind utility on an h1/h2/h3 inside .issue-content wins
    without needing an explicit reset here. */

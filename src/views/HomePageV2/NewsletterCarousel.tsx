@@ -9,11 +9,19 @@ import { ARCHIVE } from "../../lib/newsletter/archive";
 // arrow buttons just nudge the track by one card width and are disabled at
 // the ends. On mobile the arrows hide and native swipe does the work.
 //
+// Auto-advances one card every AUTO_ADVANCE_MS, looping back to the start
+// when it reaches the end. Pauses on hover, focus-within, when the user
+// interacts with the track (touch/wheel/pointer), when the section is off
+// screen, when the tab is hidden, and under prefers-reduced-motion.
+//
 // Entry animation (per-card rise with staggered --d) is driven by the shared
 // useSiteChrome revealGroups wiring in HomePage.tsx — no local IO here.
 
+const AUTO_ADVANCE_MS = 3500;
+
 export default function NewsletterCarousel() {
   const issues = ARCHIVE;
+  const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(true);
@@ -52,10 +60,116 @@ export default function NewsletterCarousel() {
     });
   }, []);
 
+  // Auto-advance: tick every AUTO_ADVANCE_MS, moving one card width forward
+  // or looping back to 0 when at the end. Paused while the user is hovering,
+  // focused inside, actively interacting, the tab is hidden, or the section
+  // is off screen.
+  useEffect(() => {
+    const section = sectionRef.current;
+    const track = trackRef.current;
+    if (!section || !track) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let paused = false;
+    let hovered = false;
+    let focused = false;
+    let visible = false;
+    let interactionCooldown = 0;
+    let timer: ReturnType<typeof setInterval> | null = null;
+
+    const shouldRun = () =>
+      visible && !hovered && !focused && !paused && !document.hidden;
+
+    const tick = () => {
+      if (!shouldRun()) return;
+      if (Date.now() < interactionCooldown) return;
+      const card = track.querySelector<HTMLElement>(".nl-card");
+      const step = card ? card.offsetWidth + 20 : track.clientWidth * 0.8;
+      const maxScroll = track.scrollWidth - track.clientWidth;
+      if (track.scrollLeft >= maxScroll - 2) {
+        track.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        track.scrollBy({ left: step, behavior: "smooth" });
+      }
+    };
+
+    const start = () => {
+      if (timer) return;
+      timer = setInterval(tick, AUTO_ADVANCE_MS);
+    };
+    const stop = () => {
+      if (!timer) return;
+      clearInterval(timer);
+      timer = null;
+    };
+    const sync = () => {
+      if (shouldRun()) start();
+      else stop();
+    };
+
+    const onEnter = () => {
+      hovered = true;
+      sync();
+    };
+    const onLeave = () => {
+      hovered = false;
+      sync();
+    };
+    const onFocusIn = () => {
+      focused = true;
+      sync();
+    };
+    const onFocusOut = () => {
+      focused = false;
+      sync();
+    };
+    const bumpInteraction = () => {
+      interactionCooldown = Date.now() + AUTO_ADVANCE_MS;
+    };
+    const onVisibility = () => sync();
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          visible = e.isIntersecting;
+        });
+        sync();
+      },
+      { threshold: 0.2 },
+    );
+    io.observe(section);
+
+    section.addEventListener("mouseenter", onEnter);
+    section.addEventListener("mouseleave", onLeave);
+    section.addEventListener("focusin", onFocusIn);
+    section.addEventListener("focusout", onFocusOut);
+    track.addEventListener("pointerdown", bumpInteraction);
+    track.addEventListener("wheel", bumpInteraction, { passive: true });
+    track.addEventListener("touchstart", bumpInteraction, { passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      stop();
+      io.disconnect();
+      section.removeEventListener("mouseenter", onEnter);
+      section.removeEventListener("mouseleave", onLeave);
+      section.removeEventListener("focusin", onFocusIn);
+      section.removeEventListener("focusout", onFocusOut);
+      track.removeEventListener("pointerdown", bumpInteraction);
+      track.removeEventListener("wheel", bumpInteraction);
+      track.removeEventListener("touchstart", bumpInteraction);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
   if (issues.length === 0) return null;
 
   return (
-    <section className="nl-preview" aria-label="Latest newsletters">
+    <section
+      className="nl-preview"
+      aria-label="Latest newsletters"
+      ref={sectionRef}
+    >
       <div className="container">
         <div className="nl-preview-head">
           <h2>Latest Newsletters</h2>
